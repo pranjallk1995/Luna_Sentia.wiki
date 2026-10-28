@@ -1,1 +1,39 @@
-Welcome to the Luna_Sentia wiki!
+![Docker required](https://img.shields.io/badge/Docker-required-2496ED?logo=docker&logoColor=white)
+![Docker Compose v2](https://img.shields.io/badge/Docker_Compose-v2-2496ED?logo=docker&logoColor=white)
+![Ollama included](https://img.shields.io/badge/Ollama-included-111111?logo=ollama&logoColor=white)
+![PostgreSQL included](https://img.shields.io/badge/PostgreSQL-included-4169E1?logo=postgresql&logoColor=white)
+![NVIDIA GPU optional](https://img.shields.io/badge/NVIDIA_GPU-optional-76B900?logo=nvidia&logoColor=white)
+![Status: usable](https://img.shields.io/badge/Status-usable-2EA043)
+
+## The shared models, database, sign-in, and network for the Luna apps
+
+Luna Sentia runs the services every Luna app depends on: one PostgreSQL server
+holding each app's database, one Ollama server and its models, single sign-on
+for every app, one Adminer for browsing the databases, and the private Docker
+network the apps share. The apps bundle none of these: they join
+`luna_sentia_network`, keep their data in `luna-sentia-db`, sign people in
+through `luna-sentia-auth`, and call `http://luna-sentia-ollama:11434`.
+
+> **Sentia must be running and healthy before any app starts.** Every app
+> stores its data in Sentia's PostgreSQL, signs people in through Sentia's auth
+> service, and joins Sentia's network; an app started without them cannot reach
+> its database and keeps restarting until Sentia is up. `luna.sh start` handles the order for you; see
+> [Is Sentia healthy?](Getting-Started#is-sentia-healthy) to check by hand.
+
+| App | Uses Sentia for |
+| --- | --- |
+| [Luna Visia](https://github.com/pranjallk1995/Luna_Visia) | Its database; image captions and tags (`VISION_MODEL`) |
+| [Luna Fiora](https://github.com/pranjallk1995/Luna_Fiora) | Its database; parsing ambiguous bank messages (`OLLAMA_MODEL`) |
+| [Luna Lexia](https://github.com/pranjallk1995/Luna_Lexia) | Its database; classifying documents and extracting their details (`DOCUMENT_MODEL`); semantic search (`EMBEDDING_MODEL`, pgvector) |
+| [Luna Vita](https://github.com/pranjallk1995/Luna_Vita) | Its database and the shared network (reaches Luna Visia through it) |
+| [Luna Lumia](https://github.com/pranjallk1995/Luna_Lumia) | Its database and the shared network |
+
+> **GPU requirement for the default model:** `qwen3-vl:8b-instruct`, which Visia,
+> Lexia, and Fiora all use, is larger than 6 GB and, with the default `gpus: all` setting, needs an NVIDIA GPU with at least
+> 8 GB of VRAM. See [CPU fallback](Operations#cpu-fallback) to run without one.
+
+## In this wiki
+
+- [Getting Started](https://github.com/pranjallk1995/Luna_Sentia/blob/main/Getting-Started)
+- [Architecture](https://github.com/pranjallk1995/Luna_Sentia/blob/main/Architecture)
+- [Operations](https://github.com/pranjallk1995/Luna_Sentia/blob/main/Operations)
