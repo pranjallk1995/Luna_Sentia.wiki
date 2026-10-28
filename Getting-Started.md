@@ -52,7 +52,7 @@ in a folder named `Luna_<App>` beside it and beside `Luna_Sentia`.
 ## Start Sentia only
 
 Copy `.env.example` to `.env` and set the database passwords (see
-[Shared PostgreSQL](Architecture#shared-postgresql)), then start Sentia and wait for it:
+[Shared PostgreSQL](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#shared-postgresql)), then start Sentia and wait for it:
 
 ```sh
 docker compose up -d --wait postgres ollama adminer

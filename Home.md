@@ -18,7 +18,7 @@ through `luna-sentia-auth`, and call `http://luna-sentia-ollama:11434`.
 > stores its data in Sentia's PostgreSQL, signs people in through Sentia's auth
 > service, and joins Sentia's network; an app started without them cannot reach
 > its database and keeps restarting until Sentia is up. `luna.sh start` handles the order for you; see
-> [Is Sentia healthy?](Getting-Started#is-sentia-healthy) to check by hand.
+> [Is Sentia healthy?](https://github.com/pranjallk1995/Luna_Sentia/wiki/Getting-Started#is-sentia-healthy) to check by hand.
 
 | App | Uses Sentia for |
 | --- | --- |
@@ -30,10 +30,10 @@ through `luna-sentia-auth`, and call `http://luna-sentia-ollama:11434`.
 
 > **GPU requirement for the default model:** `qwen3-vl:8b-instruct`, which Visia,
 > Lexia, and Fiora all use, is larger than 6 GB and, with the default `gpus: all` setting, needs an NVIDIA GPU with at least
-> 8 GB of VRAM. See [CPU fallback](Operations#cpu-fallback) to run without one.
+> 8 GB of VRAM. See [CPU fallback](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations#cpu-fallback) to run without one.
 
 ## In this wiki
 
-- [Getting Started](https://github.com/pranjallk1995/Luna_Sentia/blob/main/Getting-Started)
-- [Architecture](https://github.com/pranjallk1995/Luna_Sentia/blob/main/Architecture)
-- [Operations](https://github.com/pranjallk1995/Luna_Sentia/blob/main/Operations)
+- [Getting Started](https://github.com/pranjallk1995/Luna_Sentia/wiki/Getting-Started)
+- [Architecture](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture)
+- [Operations](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations)

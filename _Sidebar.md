@@ -1,8 +1,8 @@
-**[Luna Sentia](Home)**
+**[Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia/wiki)**
 
-- [Getting Started](Getting-Started)
-- [Architecture](Architecture)
-- [Operations](Operations)
+- [Getting Started](https://github.com/pranjallk1995/Luna_Sentia/wiki/Getting-Started)
+- [Architecture](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture)
+- [Operations](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations)
 
 **Luna apps**
 
