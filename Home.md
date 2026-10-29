@@ -25,11 +25,13 @@ through `luna-sentia-auth`, and call `http://luna-sentia-ollama:11434`.
 | [Luna Visia](https://github.com/pranjallk1995/Luna_Visia) | Its database; image captions and tags (`VISION_MODEL`) |
 | [Luna Fiora](https://github.com/pranjallk1995/Luna_Fiora) | Its database; parsing ambiguous bank messages (`OLLAMA_MODEL`) |
 | [Luna Lexia](https://github.com/pranjallk1995/Luna_Lexia) | Its database; classifying documents and extracting their details (`DOCUMENT_MODEL`); semantic search (`EMBEDDING_MODEL`, pgvector) |
+| [Luna Vibia](https://github.com/pranjallk1995/Luna_Vibia) | Its database (pgvector); captions and tags for music (`CAPTION_MODEL`); reaches Luna Visia for cover art; plays tracks on the host's speakers through its own PulseAudio mount, not Sentia |
+| [Luna Unia](https://github.com/pranjallk1995/Luna_Unia) | Single sign-on and the shared network, over which it checks every app's and Sentia's health; no database |
 | [Luna Vita](https://github.com/pranjallk1995/Luna_Vita) | Its database and the shared network (reaches Luna Visia through it) |
 | [Luna Lumia](https://github.com/pranjallk1995/Luna_Lumia) | Its database and the shared network |
 
 > **GPU requirement for the default model:** `qwen3-vl:8b-instruct`, which Visia,
-> Lexia, and Fiora all use, is larger than 6 GB and, with the default `gpus: all` setting, needs an NVIDIA GPU with at least
+> Lexia, Fiora, and Vibia all use, is larger than 6 GB and, with the default `gpus: all` setting, needs an NVIDIA GPU with at least
 > 8 GB of VRAM. See [CPU fallback](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations#cpu-fallback) to run without one.
 
 ## In this wiki

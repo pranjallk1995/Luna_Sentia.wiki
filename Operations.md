@@ -17,6 +17,7 @@ published to the host. Sign in with System `PostgreSQL`, Server
 | Luna Lumia | `lunalumia` | `POSTGRES_PASSWORD` (`lunalumia-dev`) |
 | Luna Fiora | `lunafiora` | `POSTGRES_PASSWORD` (`lunafiora-dev`) |
 | Luna Lexia | `lunalexia` | `POSTGRES_PASSWORD` (`lunalexia-dev`) |
+| Luna Vibia | `lunavibia` | `POSTGRES_PASSWORD` (`lunavibia-dev`) |
 
 Username `sentia` with `SENTIA_POSTGRES_PASSWORD` sees every database.
 
@@ -31,7 +32,9 @@ Username `sentia` with `SENTIA_POSTGRES_PASSWORD` sees every database.
 - **Adding an app:** add it to the loop in `postgres/init-databases.sh` and its
   `LUNA<APP>_DB_PASSWORD` to `.env`, `.env.example`, and the `postgres-init`
   service, run `postgres-init`, then join the external network in the app's
-  Compose file with a unique alias per service:
+  Compose file with a unique alias per service. Name them `luna-<app>-ui` and
+  `luna-<app>-mcp` and add the app to `LUNA_APPS` in Luna Unia's
+  `ui/config.py`, so Unia finds it and links to it:
 
 ```yaml
 services:

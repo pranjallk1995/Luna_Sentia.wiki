@@ -7,9 +7,11 @@
 Every Luna app is a Streamlit UI plus a FastMCP service on Luna Sentia's
 `luna_sentia_network`: its data lives in Sentia's PostgreSQL, people sign in
 through Sentia's `auth`, and model calls go to Sentia's Ollama. Orange lines are
-Visia image URLs that other apps use: food images for Vita and room images for
-Lumia. Grey dashed lines are planned links into Fiora: tax details from Lexia,
-and transaction image and icon URLs from Visia.
+Visia image URLs that other apps use: food images for Vita, room images for
+Lumia, and cover art for Vibia. Grey dashed lines are planned: links into Fiora
+(tax details from Lexia, transaction image and icon URLs from Visia). Luna Unia
+is the one home for all of them, on port 42069: it checks which Luna stacks are
+running and opens each one with the shared sign-in.
 
 | Component | Technology | Purpose |
 | --- | --- | --- |
@@ -23,9 +25,9 @@ and transaction image and icon URLs from Visia.
 | Network | `luna_sentia_network` | Shared private network every Luna app joins as an external network |
 
 ```text
-Luna Visia / Vita / Lumia / Fiora / Lexia
+Luna Visia / Vita / Lumia / Fiora / Lexia / Vibia
         -> luna_sentia_network
-        -> luna-sentia-db:5432 (PostgreSQL: lunavisia, lunavita, lunalumia, lunafiora, lunalexia)
+        -> luna-sentia-db:5432 (PostgreSQL: lunavisia, lunavita, lunalumia, lunafiora, lunalexia, lunavibia)
         -> luna-sentia-ollama:11434 (Ollama)
         -> luna-sentia-auth:8000 (who is signed in)
 ```
@@ -45,7 +47,7 @@ SENTIA_MODELS=qwen3-vl:8b-instruct qwen3-embedding:0.6b llama3.2-vision:11b
 
 Restart with `docker compose up -d` to pull the new models. Each app then
 selects which served model it uses in its own `.env` (`VISION_MODEL` in Visia,
-`OLLAMA_MODEL` in Fiora, `DOCUMENT_MODEL` and `EMBEDDING_MODEL` in Lexia).
+`OLLAMA_MODEL` in Fiora, `DOCUMENT_MODEL` and `EMBEDDING_MODEL` in Lexia, `CAPTION_MODEL` in Vibia).
 The default list includes `qwen3-embedding:0.6b` (about 640 MB), the embedding
 model behind Lexia's semantic search. A model an app asks for that is not listed here fails
 when that app first calls it.
@@ -68,7 +70,7 @@ Three settings in `.env` tune the server for a 12 GB GPU:
 
 One PostgreSQL 17 server, `luna-sentia-db`, holds every app's data. Each app
 gets its own login role and database of the same name (`lunavisia`, `lunavita`,
-`lunalumia`, `lunafiora`, `lunalexia`) and owns only that database, so apps
+`lunalumia`, `lunafiora`, `lunalexia`, `lunavibia`) and owns only that database, so apps
 cannot read each other's data. Each app creates and upgrades its own tables
 when it starts.
 
@@ -85,7 +87,7 @@ or changes data, so it is safe to run on every start. Set in `.env`:
 | Variable | Purpose |
 | --- | --- |
 | `SENTIA_POSTGRES_PASSWORD` | The `sentia` superuser; used only by `postgres-init` and for maintenance |
-| `LUNAVISIA_DB_PASSWORD`, `LUNAVITA_DB_PASSWORD`, `LUNALUMIA_DB_PASSWORD`, `LUNAFIORA_DB_PASSWORD`, `LUNALEXIA_DB_PASSWORD` | Each app's role password; **must equal `POSTGRES_PASSWORD` in that app's `.env`** |
+| `LUNAVISIA_DB_PASSWORD`, `LUNAVITA_DB_PASSWORD`, `LUNALUMIA_DB_PASSWORD`, `LUNAFIORA_DB_PASSWORD`, `LUNALEXIA_DB_PASSWORD`, `LUNAVIBIA_DB_PASSWORD` | Each app's role password; **must equal `POSTGRES_PASSWORD` in that app's `.env`** |
 
 An app whose password is unset is skipped. After changing a password in both
 places, run `docker compose run --rm postgres-init` and restart that app.
