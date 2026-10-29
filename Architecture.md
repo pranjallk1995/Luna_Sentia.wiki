@@ -50,7 +50,8 @@ selects which served model it uses in its own `.env` (`VISION_MODEL` in Visia,
 `OLLAMA_MODEL` in Fiora, `DOCUMENT_MODEL` and `EMBEDDING_MODEL` in Lexia, `CAPTION_MODEL` in Vibia).
 The default list includes `qwen3-embedding:0.6b` (about 640 MB), the embedding
 model behind Lexia's semantic search. A model an app asks for that is not listed here fails
-when that app first calls it.
+when that app first calls it. Vibia's music model, CLAP (`laion/clap-htsat-unfused`), is not
+served here: it is baked into Vibia's image and runs on the CPU, so it never takes VRAM.
 
 Ollama loads models on demand and unloads them after a few idle minutes, so
 apps sharing one model share its memory, while different models compete for VRAM.
