@@ -84,6 +84,14 @@ stored history:
   cannot split VRAM by process, so the total includes Visia's SigLIP, Lexia's Docling,
   Vibia's CLAP, and Windows.
 - **Requests in flight and waiting**, and the models Ollama has loaded.
+- **Models outside Ollama**, which three apps run themselves on the same GPU: Visia's
+  SigLIP 2 (image and text embeddings), Lexia's Docling (layout, table-structure, and
+  OCR models that read each document), and Vibia's CLAP (which hears each track). Their
+  work never passes through the monitor, so each app counts it and reports it at
+  `GET /api/models`, for the owner only. Every ten seconds the monitor asks, with the
+  app's `LUNA<APP>_API_TOKEN` from this `.env`, and shows whether each model is loaded
+  and where, its calls and busy time since the app started, and the GPU memory the
+  app's process holds.
 - **Signals for a batching server such as vLLM**: how often requests overlap, how much
   of their time is spent waiting, and how much VRAM stays free. The page's Guide
   explains each number.
@@ -95,8 +103,10 @@ averages and peaks, kept `MONITOR_SAMPLE_DAYS`, 30 by default), `model_calls` (k
 The page is for the owner only and signs in through Sentia, so like the apps it must
 be reached at an address under `SENTIA_AUTH_COOKIE_DOMAIN`. Route
 `SENTIA_MONITOR_PUBLIC_URL` (such as `https://monitor.example.com`) to
-`http://localhost:19091` in your tunnel. An app can name itself in an `X-Luna-App`
+`http://localhost:19081` in your tunnel. An app can name itself in an `X-Luna-App`
 header; otherwise the monitor names it from its container.
+The page names its stylesheet and script by their contents, so an update shows at once,
+without a hard refresh, even through Cloudflare's cache.
 
 ## Shared PostgreSQL
 
