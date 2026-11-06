@@ -68,6 +68,36 @@ Three settings in `.env` tune the server for a 12 GB GPU:
 | `OLLAMA_KV_CACHE_TYPE` | `q8_0` | Halves the KV cache: Qwen3-VL at 16k takes 6.6 GB instead of 7.8 GB |
 | `OLLAMA_NUM_PARALLEL` | `1` | Ollama does not run Qwen3-VL requests in parallel ("model architecture does not currently support parallel requests"), so requests from the apps queue |
 
+## Model monitor
+
+Every app still calls `http://luna-sentia-ollama:11434`. That name belongs to the
+monitor, which passes each request to Ollama at `luna-sentia-ollama-engine`
+unchanged and times it on the way back. It never stores prompts, images, or
+replies, only their sizes, token counts, and timings. Its page shows, live and over
+stored history:
+
+- **Each model call**, split into waiting (queued behind other requests, as Ollama runs
+  Qwen3-VL one at a time), loading, reading the input, and writing the output, with
+  token counts and speeds, on a timeline with one row per app.
+- **The GPU**: utilisation, memory bandwidth, VRAM (all of it, and the share Ollama's
+  models hold), power, temperature, and clocks, every second. Under WSL the driver
+  cannot split VRAM by process, so the total includes Visia's SigLIP, Lexia's Docling,
+  Vibia's CLAP, and Windows.
+- **Requests in flight and waiting**, and the models Ollama has loaded.
+- **Signals for a batching server such as vLLM**: how often requests overlap, how much
+  of their time is spent waiting, and how much VRAM stays free. The page's Guide
+  explains each number.
+
+The data goes into its own `lunamonitor` database: `gpu_samples` (five-second
+averages and peaks, kept `MONITOR_SAMPLE_DAYS`, 30 by default), `model_calls` (kept
+`MONITOR_CALL_DAYS`, 365), and `model_events` (model loads and unloads).
+
+The page is for the owner only and signs in through Sentia, so like the apps it must
+be reached at an address under `SENTIA_AUTH_COOKIE_DOMAIN`. Route
+`SENTIA_MONITOR_PUBLIC_URL` (such as `https://monitor.example.com`) to
+`http://localhost:19091` in your tunnel. An app can name itself in an `X-Luna-App`
+header; otherwise the monitor names it from its container.
+
 ## Shared PostgreSQL
 
 One PostgreSQL 17 server, `luna-sentia-db`, holds every app's data. Each app
