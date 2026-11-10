@@ -2,20 +2,30 @@
 
 `luna.sh` starts Sentia first and waits until PostgreSQL and Ollama are healthy
 and Adminer is up, runs `postgres-init` so every app's database exists, starts
-the sign-on service and waits for it, then starts each app in turn, waiting until its services are running or
+the sign-on service and the model monitor and waits for them, then starts each app in turn, waiting until its services are running or
 healthy. It
 works from this repository (`./luna.sh`) or copied into the folder that holds
-`Luna_Sentia` and the app folders (`../luna.sh` from here, as below):
+`Luna_Sentia` and the app folders (`../luna.sh` from here, as below). An app
+whose folder is missing is skipped, so cloning only some apps is enough; an app
+that fails to start does not hold up the others, and the script names it at the end
+and exits with an error.
+
+To run on one machine without a tunnel, clone `Luna_Sentia` and the apps you want
+into one folder, copy each repository's `.env.example` to `.env` (its defaults are
+for localhost), set the Google client and secrets in Sentia's `.env` (see
+[Single sign-on](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#single-sign-on)), and run `./Luna_Sentia/luna.sh start`. Each app
+then opens at `http://localhost:<port>`: Visia 18501, Vita 18502, Lumia 18503,
+Fiora 18504, Lexia 18505, Vibia 18506, Socia 18507, and Unia 42069.
 
 ```sh
-../luna.sh start                    # Sentia + visia, vita, lumia, fiora, lexia, vibia, unia
-../luna.sh start vita lumia         # Sentia + only the named apps
-../luna.sh start --build            # build images from the local source instead
-../luna.sh start --no-pull          # use the images already on this machine
-../luna.sh start --watch            # then run Compose Watch for every app
-../luna.sh status                   # containers of each stack
-../luna.sh stop                     # stop every app, then Sentia
-../luna.sh stop vita                # stop one app; Sentia keeps running
+./luna.sh start                    # Sentia + visia, vita, lumia, fiora, lexia, vibia, socia, unia
+./luna.sh start vita lumia         # Sentia + only the named apps
+./luna.sh start --build            # build images from the local source instead
+./luna.sh start --no-pull          # use the images already on this machine
+./luna.sh start --watch            # then run Compose Watch for every app
+./luna.sh status                   # containers of each stack
+./luna.sh stop                     # stop every app, then Sentia
+./luna.sh stop vita                # stop one app; Sentia keeps running
 ```
 
 ### Published images
@@ -23,8 +33,11 @@ works from this repository (`./luna.sh`) or copied into the folder that holds
 Every push to `main` that changes a service's folder builds its image in GitHub
 Actions (`.github/workflows/images.yml` in each repository) and publishes it to
 GitHub Container Registry as `ghcr.io/pranjallk1995/luna-<app>-<service>`,
-tagged `latest` and with the commit SHA. The images are public and hold no
-secrets: every setting and credential comes from each stack's `.env` at runtime.
+tagged `latest` and with the commit SHA. Pushing a release tag such as `v1.2.3`
+publishes every service under that version too. Each `docker-compose.yaml` names
+the version it runs, so a release also updates the tags there. The images are
+public and hold no secrets: every setting and credential comes from each stack's
+`.env` at runtime.
 
 A machine that only runs Luna therefore needs no source code: each stack's
 `docker-compose.yaml` and `.env`, in folders named `Luna_Sentia` and
@@ -32,12 +45,24 @@ A machine that only runs Luna therefore needs no source code: each stack's
 of the postgres image. The source is needed only for `start --build` and
 `--watch`.
 
-`start` pulls the latest images (for Sentia, only its own `postgres` and `auth`;
-Ollama and Adminer update when you pull them yourself) and recreates any
-container whose image changed, so running it again is also how you update. A
+`start` pulls the images each `docker-compose.yaml` names (for Sentia, only its
+own `postgres`, `auth`, and `monitor`; Ollama and Adminer update when you pull
+them yourself) and recreates any container whose image changed, so updating means
+taking the newer `docker-compose.yaml` and running it again. A
 pull that fails, offline or before an image is first published, is skipped and
 Compose builds that image locally. Use `--build` while changing code, so the
-containers run your local source.
+containers run your local source. Those builds are tagged `:dev`, so local code never
+takes a release's name; `LUNA_IMAGE_TAG=dev ./luna.sh start --no-pull` starts them again
+without rebuilding.
+
+Each image is built and its tests run in GitHub Actions before anything is published, by
+the steps in `.github/workflows/service-images.yml`, which every repository's `images.yml`
+calls. The release the footers and Luna Unia's cards show comes from the git tag, so
+publishing a release takes these steps: set the new tag in the `docker-compose.yaml`, commit,
+tag, and push the commit and tag together (`git push --atomic origin main v1.2.3`).
+
+`common/` holds the files every app shares. Change them there, run `common/sync.sh` to copy
+them into each app, and commit each app. The image workflow warns when a copy differs.
 
 With `--watch`, the script stays in the foreground and runs one
 `docker compose watch` per app, prefixing each line with the app's name (for
