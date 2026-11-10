@@ -6,7 +6,8 @@
 
 Every Luna app is a React UI plus a FastMCP service on Luna Sentia's
 `luna_sentia_network`: its data lives in Sentia's PostgreSQL, people sign in
-through Sentia's `auth`, and model calls go to Sentia's Ollama. Orange lines are
+through Sentia's `auth`, and model calls go through Sentia's model monitor, which times each one and samples the GPU, to its Ollama. Visia's SigLIP 2 image
+embeddings and Vibia's CLAP music embeddings run inside those apps instead. Orange lines are
 Visia image URLs that other apps use: food images for Vita, room images for
 Lumia, and cover art for Vibia. Grey dashed lines are planned: links into Fiora
 (tax details from Lexia, transaction image and icon URLs from Visia). Luna Unia
@@ -19,17 +20,20 @@ beats of the track Vibia plays, which Lumia's lights follow.
 | Database | PostgreSQL 17 + pgvector (`luna-sentia-db`) | One server; each app has its own role and database, with the `vector` extension; never published on a host port |
 | Database setup | `postgres-init` (one-shot) | Creates each app's role and database and syncs role passwords, then exits |
 | Accounts and sign-on | Starlette (`luna-sentia-auth`) | One Google sign-in for every app, the list of people, and sign-in for MCP connectors; host port 19090 |
-| Model server | Ollama | Serves local models to every Luna app; never published on a host port |
+| Model server | Ollama (`luna-sentia-ollama-engine`) | Serves local models to every Luna app; never published on a host port |
+| Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19081 |
 | Model pull | Ollama CLI (one-shot) | Pulls every model in `SENTIA_MODELS` at startup, then exits |
+| Image model | ComfyUI + Qwen-Image 2.1 (`luna-sentia-comfyui`) | Makes pictures for the apps (Luna Socia); takes turns with Ollama on the GPU; localhost port 19083 |
+| Image model pull | curl (one-shot) | Downloads Qwen-Image 2.1's files (about 24 GB) once, then exits |
 | Database UI | Adminer | Browses every app's database, on localhost port 19080 |
-| Storage | `luna_sentia_postgres_data`, `luna_sentia_ollama_data` volumes | Every app's data and the downloaded models, kept across restarts |
+| Storage | `luna_sentia_postgres_data`, `luna_sentia_ollama_data`, `luna_sentia_comfyui_models` volumes | Every app's data and the downloaded models, kept across restarts |
 | Network | `luna_sentia_network` | Shared private network every Luna app joins as an external network |
 
 ```text
 Luna Visia / Vita / Lumia / Fiora / Lexia / Vibia
         -> luna_sentia_network
         -> luna-sentia-db:5432 (PostgreSQL: lunavisia, lunavita, lunalumia, lunafiora, lunalexia, lunavibia)
-        -> luna-sentia-ollama:11434 (Ollama)
+        -> luna-sentia-ollama:11434 (model monitor) -> luna-sentia-ollama-engine:11434 (Ollama)
         -> luna-sentia-auth:8000 (who is signed in)
 ```
 
@@ -38,6 +42,18 @@ Every service on the network uses a unique, project-prefixed alias, such as
 collide.
 
 ## Models
+
+| Model | Served by | Used by | Before changing it |
+| --- | --- | --- | --- |
+| `qwen3-vl:8b-instruct` | Ollama | Lexia (`DOCUMENT_MODEL`), Visia (`VISION_MODEL`), Vibia (`CAPTION_MODEL`), Fiora (`OLLAMA_MODEL`), Socia's photo descriptions (`LUNASOCIA_VISION_MODEL`) | `model_checks/check_model.py`, then Lexia's, Visia's and Vibia's `model_evaluations/` |
+| `qwen3:14b` | Ollama, resident at `SENTIA_RESIDENT_CONTEXT` | Socia's chat (`LUNASOCIA_CHAT_MODEL`) | `model_checks/check_model.py --context 8192`, then Socia's `model_evaluations/` |
+| `qwen3-embedding:0.6b` | Ollama | Lexia's semantic search (`EMBEDDING_MODEL`) | Re-embed with Lexia's `reindex_semantic_search` |
+| Qwen-Image 2.1 Turbo | ComfyUI | Socia's pictures of Luna | A few pictures by hand |
+| SigLIP 2 (`google/siglip2-base-patch16-224`) | Visia itself, GPU only | Visia's meaning search | Pinned in Visia's image; `backfill_metadata` re-embeds |
+| CLAP (`laion/clap-htsat-unfused`) | Vibia itself, GPU or CPU | Vibia's listening and search | Pinned in Vibia's image; every track is heard again |
+| Docling (layout, tables, OCR) | Lexia itself, GPU or CPU | Lexia's page reading | Pinned in Lexia's image |
+
+See [Changing a model](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#changing-a-model) for what each check catches.
 
 `SENTIA_MODELS` is a space-separated list of the models to pull. To change it,
 copy `.env.example` to `.env` and edit it:
@@ -51,14 +67,39 @@ selects which served model it uses in its own `.env` (`VISION_MODEL` in Visia,
 `OLLAMA_MODEL` in Fiora, `DOCUMENT_MODEL` and `EMBEDDING_MODEL` in Lexia, `CAPTION_MODEL` in Vibia).
 The default list includes `qwen3-embedding:0.6b` (about 640 MB), the embedding
 model behind Lexia's semantic search. A model an app asks for that is not listed here fails
-when that app first calls it. Vibia's music model, CLAP (`laion/clap-htsat-unfused`), is not
-served here: it is baked into Vibia's image and runs on the CPU, so it never takes VRAM.
+when that app first calls it. Two embedding models are not served here, and each is baked into
+its app's image: Visia's SigLIP 2 (`google/siglip2-base-patch16-224`, GPU only, about 0.75 GB of
+VRAM) and Vibia's CLAP (`laion/clap-htsat-unfused`, GPU or CPU, about 0.85 GB of VRAM on the GPU).
+Both share the GPU with Ollama, so they count against the VRAM left for its models.
 
-Ollama loads models on demand and unloads them after a few idle minutes, so
-apps sharing one model share its memory, while different models compete for VRAM.
+Ollama loads models on demand, so apps sharing one model share its memory, while
+different models compete for VRAM.
 A model is also reloaded whenever a request asks for a different context size,
 so every app asks for the same 16,384 tokens and one copy of Qwen3-VL serves
 them all.
+
+### GPU residency
+
+The 12 GB GPU holds Luna Socia's chat model (`qwen3:14b`, about 9.7 GB at 8k context)
+or the apps' working models (Qwen3-VL 8B with SigLIP 2, CLAP or Docling), not both. The
+monitor, which every Ollama call passes through, decides who stays:
+
+- The resident model, `SENTIA_RESIDENT_MODEL`, is asked to stay loaded for good.
+- Every other model stays only `SENTIA_GUEST_KEEP_ALIVE` (2 minutes) after its last
+  request, whatever the app asked. A request that asks a model to leave (`keep_alive` 0,
+  as Socia sends before a picture) passes unchanged.
+- Once no model has been used for `SENTIA_RESIDENT_IDLE_SECONDS` (30), ComfyUI is not
+  drawing, and the GPU has room, the monitor loads the resident model back at
+  `SENTIA_RESIDENT_CONTEXT` (8192, the context Socia asks for; any other would reload it).
+
+The apps' own models leave too: Visia's SigLIP 2, Vibia's CLAP, and Lexia's Docling each
+run in a child process that exits after `GPU_MODEL_IDLE_SECONDS` (120) unused
+(`common/gpu_worker.py`), which also frees its CUDA context (about 300 MB a process).
+
+So a bulk upload to Visia evicts the resident model once; Qwen3-VL and SigLIP 2 then
+process the whole batch side by side, and about two minutes after the last image both
+leave and the resident model is back. Measured on the RTX 5070: 10.6 GB with the
+resident model, 10.1 GB during a Visia batch, 1.4 GB in between.
 
 Three settings in `.env` tune the server for a 12 GB GPU:
 
@@ -67,6 +108,39 @@ Three settings in `.env` tune the server for a 12 GB GPU:
 | `OLLAMA_FLASH_ATTENTION` | `1` | Needed for a quantized KV cache; less memory per token |
 | `OLLAMA_KV_CACHE_TYPE` | `q8_0` | Halves the KV cache: Qwen3-VL at 16k takes 6.6 GB instead of 7.8 GB |
 | `OLLAMA_NUM_PARALLEL` | `1` | Ollama does not run Qwen3-VL requests in parallel ("model architecture does not currently support parallel requests"), so requests from the apps queue |
+
+### Changing a model
+
+Before a model replaces another in `SENTIA_MODELS` (and in the apps' `.env` settings that
+name it), run these checks. Each app that uses the model has its own evaluation in its
+`model_evaluations/` folder: it runs the old and the new model over the same stored items
+inside the app's container, through the app's own prompt and settings, without writing to
+its database, and scores the two runs. Results hold personal data and stay out of git.
+
+| Check | What it catches | How |
+| --- | --- | --- |
+| Smoke test | A model that cannot see images, answer in a JSON schema, call a tool, or turn thinking off, or does not fit on the GPU at the apps' context | [`model_checks/check_model.py`](https://github.com/pranjallk1995/Luna_Sentia/blob/main/model_checks/check_model.py) `<model>` in the monitor container (about a minute); `--context 8192` for Socia's resident model |
+| Lexia's documents | Worse extraction: values not found in the document's text, empty fields, malformed PAN, TAN, GSTIN and IFSC numbers, review flags, crashes, slower documents, and the known regressions of the last change | `Luna_Lexia/model_evaluations/` (`DOCUMENT_MODEL`) |
+| Visia's images | Captions and tags that match their image less well in SigLIP 2's space (what meaning search uses), failed replies, captions not in English | `Luna_Visia/model_evaluations/` (`VISION_MODEL`) |
+| Vibia's tracks | Captions that match the track's sound less well in CLAP's space, tags the evidence does not support, failed replies | `Luna_Vibia/model_evaluations/` (`CAPTION_MODEL`) |
+| Socia's chat | Texting style (length, lists, emoji), saying she is an AI, the wrong language, `create_image` called when it should not be or not called when it should, wrong tool arguments | `Luna_Socia/model_evaluations/` (`LUNASOCIA_CHAT_MODEL`), on a fixed set of made-up conversations |
+| Fits beside the others | A model that leaves no room for SigLIP 2, CLAP or Docling during a batch | `ollama ps` shows `100% GPU` while an evaluation runs; the monitor's page shows VRAM; Luna Socia's `qwen3:14b` is resident again afterwards |
+| One context size | Ollama reloading a model on every call | The apps all ask for 16k; Socia asks for `SENTIA_RESIDENT_CONTEXT` (8k) |
+| Unit tests | Code that breaks with the new setting | Each app's tests in CI; they use fake models, so they say nothing about a model's answers |
+
+The scores cannot judge everything: read the examples each `report.md` lists (the biggest
+drops, and every Socia reply) before deciding. Not covered: Fiora's parsing of bank messages
+its rules cannot read, and Socia's photo descriptions (`LUNASOCIA_VISION_MODEL`); check a
+few by hand after a change.
+
+## Image model
+
+ComfyUI serves Qwen-Image 2.1 Turbo (bf16, with the int8 Qwen3-VL 8B text encoder) to
+the apps that make pictures, today Luna Socia. `comfyui-pull` downloads its files (about
+24 GB) into `luna_sentia_comfyui_models` once. It has no sign-in, so it answers only on the
+private network and on `127.0.0.1:19083`. The GPU holds Ollama's models or ComfyUI's, not
+both: an app unloads Ollama's models before a picture and asks ComfyUI to free its own
+after (`POST /free`), so the next model call after a picture first reloads its model.
 
 ## Model monitor
 
@@ -181,9 +255,9 @@ Set up once:
 3. **Secrets and accounts.** Set `SENTIA_AUTH_SECRET` (`openssl rand -hex 32`),
    `LUNAAUTH_DB_PASSWORD`, `SENTIA_AUTH_OWNER_EMAIL`, the account that manages
    everyone else at `/admin`, and each app's `LUNA<APP>_API_TOKEN`, equal to that app's,
-   so deleting a person reaches its data. Each app can narrow who uses it with
-   `LUNA<APP>_ALLOWED_EMAILS`; `*` allows everyone with an account. If the Google client's
-   consent screen is in Testing, add each person as a test user there too.
+   so deleting a person reaches its data. Each app can narrow who uses it with `LUNA<APP>_ALLOWED_EMAILS`; `*` allows
+   everyone with an account. If the Google client's consent screen is in Testing, add
+   each person as a test user there too.
 4. **Apps.** In each app's `.env`, set `LUNA_SSO_URL` to the public address and
    `LUNA_SSO_INTERNAL_URL` to `http://luna-sentia-auth:8000`.
 
@@ -235,8 +309,6 @@ for raises `NoUserError`.
 To check or back up one person: `\dn` in `psql` lists schemas, and
 `pg_dump -n u_<id>` dumps one. Each person's tables are in their schema, and the owner's in `u_owner`, so manual SQL names it, as in `SELECT * FROM u_owner.lights`.
 
-**Starter images:** Luna Visia can give everyone the images the owner chooses, as their own copy; see its [Starter library](https://github.com/pranjallk1995/Luna_Visia#starter-library).
-
 ### Hidden-items PIN
 
 Visia, Lexia, and Vibia keep hidden images, documents, and tracks out of every gallery,
@@ -257,6 +329,8 @@ page and from each Hidden tab.
   hour at most). Until then the gateway also refuses a hidden item's files and
   thumbnails, and it never lets the browser cache them.
 - **Deleting someone** removes their PIN with their account.
+
+**Starter images:** Luna Visia can give everyone the images the owner chooses, as their own copy; see its [Starter library](https://github.com/pranjallk1995/Luna_Visia#starter-library).
 
 ### Connecting an MCP client
 
