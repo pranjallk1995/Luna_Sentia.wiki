@@ -3,7 +3,7 @@
 ![Ollama included](https://img.shields.io/badge/Ollama-included-111111?logo=ollama&logoColor=white)
 ![PostgreSQL included](https://img.shields.io/badge/PostgreSQL-included-4169E1?logo=postgresql&logoColor=white)
 ![NVIDIA GPU optional](https://img.shields.io/badge/NVIDIA_GPU-optional-76B900?logo=nvidia&logoColor=white)
-![Status: v1.2](https://img.shields.io/badge/Status-v1.2-2EA043)
+![Status: v1.4](https://img.shields.io/badge/Status-v1.4-2EA043)
 
 ## The shared models, database, sign-in, and network for the Luna apps
 
@@ -12,7 +12,10 @@ holding each app's database, one Ollama server and its models, single sign-on
 for every app, one Adminer for browsing the databases, and the private Docker
 network the apps share. The apps bundle none of these: they join
 `luna_sentia_network`, keep their data in `luna-sentia-db`, sign people in
-through `luna-sentia-auth`, and call `http://luna-sentia-ollama:11434`.
+through `luna-sentia-auth`, and call `http://luna-sentia-ollama:11434`. A model monitor
+times every model call and samples the GPU, and its MCP server lets the owner's assistant
+read both (see [MCP tools](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#mcp-tools)).
+A fresh clone starts with `./luna.sh start` and no `.env`.
 
 > **Sentia must be running and healthy before any app starts.** Every app
 > stores its data in Sentia's PostgreSQL, signs people in through Sentia's auth

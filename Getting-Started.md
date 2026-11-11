@@ -11,14 +11,21 @@ that fails to start does not hold up the others, and the script names it at the 
 and exits with an error.
 
 To run on one machine without a tunnel, clone `Luna_Sentia` and the apps you want
-into one folder, copy each repository's `.env.example` to `.env` (its defaults are
-for localhost), set the Google client and secrets in Sentia's `.env` (see
-[Single sign-on](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#single-sign-on)), and run `./Luna_Sentia/luna.sh start`. Each app
-then opens at `http://localhost:<port>`: Visia 18501, Vita 18502, Lumia 18503,
-Fiora 18504, Lexia 18505, Vibia 18506, Socia 18507, and Unia 42069.
+into one folder and run `./Luna_Sentia/luna.sh start`. No `.env` is needed: every
+password, token, and secret has a localhost default (`lunasentia-dev`, `luna<app>-dev`,
+...), and without a Google client the owner signs in with one click on localhost
+(see [Single sign-on](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#single-sign-on)).
+Without an argument, `start` runs every `Luna_<App>` folder beside Sentia that has a
+`docker-compose.yaml`, in the usual order and Unia last. Each app then opens at
+`http://localhost:<port>`: Fiora 18500, Lexia 18501, Lumia 18502, Socia 18503,
+Vibia 18504, Visia 18505, Vita 18506, and Unia 42069 (see [Ports](#ports)).
+
+A stack whose address is public (an `https` public URL or a cookie domain) must set its
+own secrets in its `.env` (see each `.env.example`); `start` refuses it while it still
+uses a localhost default.
 
 ```sh
-./luna.sh start                    # Sentia + visia, vita, lumia, fiora, lexia, vibia, socia, unia
+./luna.sh start                    # Sentia + every app cloned beside it, Unia last
 ./luna.sh start vita lumia         # Sentia + only the named apps
 ./luna.sh start --build            # build images from the local source instead
 ./luna.sh start --no-pull          # use the images already on this machine
@@ -55,6 +62,11 @@ containers run your local source. Those builds are tagged `:dev`, so local code 
 takes a release's name; `LUNA_IMAGE_TAG=dev ./luna.sh start --no-pull` starts them again
 without rebuilding.
 
+Once a stack is up, `start` deletes the images its new ones replaced: the older releases
+of Luna's own images (v1.3.1 once v1.3.2 runs) and the untagged leftovers of every image
+it uses, including Ollama's. `:dev` builds and any other tags stay, and an image a
+container still uses is kept. `--no-pull` deletes nothing.
+
 Each image is built and its tests run in GitHub Actions before anything is published, by
 the steps in `.github/workflows/service-images.yml`, which every repository's `images.yml`
 calls. The release the footers and Luna Unia's cards show comes from the git tag, so
@@ -76,7 +88,7 @@ in a folder named `Luna_<App>` beside it and beside `Luna_Sentia`.
 
 ## Start Sentia only
 
-Copy `.env.example` to `.env` and set the database passwords (see
+On one machine the defaults work as they are; for a tunnel, copy `.env.example` to `.env` and set the database passwords (see
 [Shared PostgreSQL](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#shared-postgresql)), then start Sentia and wait for it:
 
 ```sh
@@ -95,7 +107,9 @@ docker compose ps        # postgres, ollama, auth: "Up ... (healthy)"; adminer: 
 
 - `postgres (healthy)`: the server accepts connections (`pg_isready`).
 - `ollama (healthy)`: the model server answers (`ollama list`).
-- `auth (healthy)`: the sign-on service answers <http://127.0.0.1:19090/health>.
+- `auth (healthy)`: the sign-on service answers <http://127.0.0.1:19001/health>.
+- `monitor (healthy)`: the model monitor answers <http://127.0.0.1:19004/health>.
+  If auth is not healthy, `luna.sh` prints its last log lines and starts no app.
 - `postgres-init` printed `Ready: luna<app>` for every app with a password set.
 
 If `postgres` is not healthy, check `docker compose logs postgres`; an app
@@ -122,3 +136,33 @@ docker compose exec ollama ollama list
 docker compose exec ollama ollama ps
 nvidia-smi
 ```
+
+## Ports
+
+Every port is published on `127.0.0.1` only; a tunnel routes a public hostname to it.
+Sentia's services take 19000 onwards, the apps' MCP servers 18000 onwards, and their
+pages 18500 onwards, each in alphabetical order.
+
+| Host port | Service | Typical tunnel hostname |
+| --- | --- | --- |
+| 19000 | Sentia: Adminer | (localhost only) |
+| 19001 | Sentia: auth (sign-on) | `auth.example.com` |
+| 19002 | Sentia: ComfyUI page, through the monitor | `comfyui.example.com` |
+| 19003 | Sentia: MCP server (GPU and model calls) | `sentia-mcp.example.com` |
+| 19004 | Sentia: model monitor page | `monitor.example.com` |
+| 18000 | Fiora MCP | `fiora-mcp.example.com` |
+| 18001 | Lexia MCP | `lexia-mcp.example.com` |
+| 18002 | Lumia MCP | `lumia-mcp.example.com` |
+| 18003 | Vibia MCP | `vibia-mcp.example.com` |
+| 18004 | Visia MCP | `visia-mcp.example.com` |
+| 18005 | Vita MCP | `vita-mcp.example.com` |
+| 18500 | Fiora UI | `fiora.example.com` |
+| 18501 | Lexia UI | `lexia.example.com` |
+| 18502 | Lumia UI | `lumia.example.com` |
+| 18503 | Socia UI | `socia.example.com` |
+| 18504 | Vibia UI | `vibia.example.com` |
+| 18505 | Visia UI | `visia.example.com` |
+| 18506 | Vita UI | `vita.example.com` |
+| 42069 | Unia UI (home page) | `example.com` |
+
+Luna Vibia's speaker helper runs on the WSL host itself, on 18007, and is not routed.

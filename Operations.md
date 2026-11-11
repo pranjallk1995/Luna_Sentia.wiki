@@ -5,7 +5,7 @@ service. Every app keeps working, but model calls are slower.
 
 ## Database UI
 
-Adminer is available at <http://127.0.0.1:19080> and is bound to localhost. It
+Adminer is available at <http://127.0.0.1:19000> and is bound to localhost. It
 reaches `luna-sentia-db` over `luna_sentia_network`; no database port is
 published to the host. Sign in with System `PostgreSQL`, Server
 `luna-sentia-db`, and the app's credentials:

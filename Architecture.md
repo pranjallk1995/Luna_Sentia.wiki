@@ -22,13 +22,13 @@ plays, which Lumia's lights follow.
 | --- | --- | --- |
 | Database | PostgreSQL 17 + pgvector (`luna-sentia-db`) | One server; each app has its own role and database, with the `vector` extension; never published on a host port |
 | Database setup | `postgres-init` (one-shot) | Creates each app's role and database and syncs role passwords, then exits |
-| Accounts and sign-on | Starlette (`luna-sentia-auth`) | One Google sign-in for every app, the list of people, and sign-in for MCP connectors; host port 19090 |
+| Accounts and sign-on | Starlette (`luna-sentia-auth`) | One Google sign-in for every app, the list of people, and sign-in for MCP connectors; host port 19001 |
 | Model server | Ollama (`luna-sentia-ollama-engine`) | Serves local models to every Luna app; never published on a host port |
-| Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19081 |
+| Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19004 |
 | Model pull | Ollama CLI (one-shot) | Pulls every model in `SENTIA_MODELS` at startup, then exits |
-| Image model | ComfyUI + Qwen-Image 2.1 (`luna-sentia-comfyui`) | Makes pictures for the apps (Luna Socia); takes turns with Ollama on the GPU; localhost port 19082 |
+| Image model | ComfyUI + Qwen-Image 2.1 (`luna-sentia-comfyui`) | Makes pictures for the apps (Luna Socia); takes turns with Ollama on the GPU; localhost port 19002 |
 | Image model pull | curl (one-shot) | Downloads Qwen-Image 2.1's files (about 24 GB) once, then exits |
-| Database UI | Adminer | Browses every app's database, on localhost port 19080 |
+| Database UI | Adminer | Browses every app's database, on localhost port 19000 |
 | Storage | `luna_sentia_postgres_data`, `luna_sentia_ollama_data`, `luna_sentia_comfyui_models` volumes | Every app's data and the downloaded models, kept across restarts |
 | Network | `luna_sentia_network` | Shared private network every Luna app joins as an external network |
 
@@ -142,11 +142,11 @@ few by hand after a change.
 ComfyUI serves Qwen-Image 2.1 Turbo (bf16, with the int8 Qwen3-VL 8B text encoder) to
 the apps that make pictures, today Luna Socia. `comfyui-pull` downloads its files (about
 24 GB) into `luna_sentia_comfyui_models` once. It has no sign-in, so it answers only on the
-private network and on `127.0.0.1:19082`. The GPU holds Ollama's models or ComfyUI's, not
+private network and on `127.0.0.1:19002`. The GPU holds Ollama's models or ComfyUI's, not
 both: an app unloads Ollama's models before a picture and asks ComfyUI to free its own
 after (`POST /free`), so the next model call after a picture first reloads its model.
 
-Its own page, the node editor, opens at <http://127.0.0.1:19082> on the machine running
+Its own page, the node editor, opens at <http://127.0.0.1:19002> on the machine running
 Luna, and Luna Unia's Sentia card links to it. A picture queued there by hand loads
 Qwen-Image like one from Socia and pushes the chat model out; press "Unload models" when
 done, so the monitor can bring the resident model back.
@@ -186,10 +186,31 @@ averages and peaks, kept `MONITOR_SAMPLE_DAYS`, 30 by default), `model_calls` (k
 The page is for the owner only and signs in through Sentia, so like the apps it must
 be reached at an address under `SENTIA_AUTH_COOKIE_DOMAIN`. Route
 `SENTIA_MONITOR_PUBLIC_URL` (such as `https://monitor.example.com`) to
-`http://localhost:19081` in your tunnel. An app can name itself in an `X-Luna-App`
+`http://localhost:19004` in your tunnel. An app can name itself in an `X-Luna-App`
 header; otherwise the monitor names it from its container.
 The page names its stylesheet and script by their contents, so an update shows at once,
 without a hard refresh, even through Cloudflare's cache.
+
+### MCP tools
+
+The monitor also serves an MCP server on `127.0.0.1:19003` (`monitor/app/mcp_server.py`),
+so an MCP client such as Claude can read the GPU and the model calls. Like the page, it
+is for the owner only: it signs in through Sentia like the apps' servers, and accepts
+only the owner's access token. Every tool reads; none changes anything, and none sees a
+prompt or a reply. Times are UTC.
+
+| Tool | What it answers |
+| --- | --- |
+| `get_gpu_status` | The GPU now: utilisation, VRAM (used, free, Ollama's share), temperature, power, clocks; last-minute averages and peaks; calls running and waiting; the models Ollama has loaded and when each unloads; the models Visia, Lexia, and Vibia run themselves; the resident model's state |
+| `get_gpu_history` | The stored samples over `hours` (up to 31 days) ending at `until`: a summary and about 360 points, with Ollama's model loads and unloads |
+| `list_model_calls` | Model calls, newest first, with their waiting, loading, reading, and writing times and token counts; filter by `app`, `model`, or `problems_only` |
+| `get_model_usage` | Totals per app and model (calls, p50 and p95 times, busy, waiting, and loading time, tokens per second) and the vLLM signals and verdict |
+| `get_ui_link` | The monitor page's address |
+
+With a tunnel, route a hostname under `SENTIA_AUTH_COOKIE_DOMAIN` (such as
+`sentia-mcp.example.com`) to `http://localhost:19003`, set it as `SENTIA_MCP_PUBLIC_URL`,
+restart the monitor, and add `<SENTIA_MCP_PUBLIC_URL>/mcp` as a custom connector.
+
 
 ## Shared PostgreSQL
 
@@ -247,6 +268,11 @@ database.
 | `/session` | For app servers: the account behind the `X-Luna-Session` token |
 | `/` | Who is signed in, with a sign-out link |
 
+Without a Google client (`SENTIA_AUTH_GOOGLE_CLIENT_ID` and `_SECRET` blank), on localhost and
+with no cookie domain, the sign-in page offers **Continue as owner** instead: one click signs in
+the owner (`SENTIA_AUTH_OWNER_EMAIL`, or `owner@localhost` when blank). It is never offered on a
+public address, and the localhost default `SENTIA_AUTH_SECRET` is refused there.
+
 Only addresses under `SENTIA_AUTH_COOKIE_DOMAIN` (or localhost, when it is
 blank) are accepted as `next`, so the service cannot be used to redirect
 anywhere else.
@@ -254,16 +280,16 @@ anywhere else.
 Set up once:
 
 1. **Public address.** Without a tunnel, keep the defaults:
-   `SENTIA_AUTH_PUBLIC_URL=http://localhost:19090` and a blank
+   `SENTIA_AUTH_PUBLIC_URL=http://localhost:19001` and a blank
    `SENTIA_AUTH_COOKIE_DOMAIN`. Every app at `http://localhost:<port>` then shares
    the sign-in, since cookies ignore ports. With a tunnel, route a public hostname
-   to `http://localhost:19090`, for example `auth.lunaapps.fyi` as a Public Hostname
+   to `http://localhost:19001`, for example `auth.lunaapps.fyi` as a Public Hostname
    of your Cloudflare tunnel, and set it as `SENTIA_AUTH_PUBLIC_URL`. It must share
    the apps' parent domain, set as `SENTIA_AUTH_COOKIE_DOMAIN`, and each app's
    `LUNA_SSO_URL` and `UI_PUBLIC_URL` change to their public addresses.
 2. **Google client.** Use a Google OAuth "Web application" client (one of the
    apps' UI clients works) and add `<SENTIA_AUTH_PUBLIC_URL>/callback` to its
-   authorized redirect URIs (`http://localhost:19090/callback` without a tunnel). Set `SENTIA_AUTH_GOOGLE_CLIENT_ID` and
+   authorized redirect URIs (`http://localhost:19001/callback` without a tunnel). Set `SENTIA_AUTH_GOOGLE_CLIENT_ID` and
    `SENTIA_AUTH_GOOGLE_CLIENT_SECRET`.
 3. **Secrets and accounts.** Set `SENTIA_AUTH_SECRET` (`openssl rand -hex 32`),
    `LUNAAUTH_DB_PASSWORD`, `SENTIA_AUTH_OWNER_EMAIL`, the account that manages
@@ -275,7 +301,7 @@ Set up once:
    `LUNA_SSO_INTERNAL_URL` to `http://luna-sentia-auth:8000`.
 
 For use only on localhost, leave `SENTIA_AUTH_COOKIE_DOMAIN` blank and set
-`SENTIA_AUTH_PUBLIC_URL` and every `LUNA_SSO_URL` to `http://localhost:19090`;
+`SENTIA_AUTH_PUBLIC_URL` and every `LUNA_SSO_URL` to `http://localhost:19001`;
 browsers share localhost cookies across ports, so the apps still share one
 sign-in. Tests: `docker compose run --rm --no-deps -v "$PWD/auth/tests:/workspace/auth/tests" auth python -m unittest discover -s tests -t .`
 
@@ -348,6 +374,8 @@ page and from each Hidden tab.
 ### Connecting an MCP client
 
 Add a server's address, such as `https://vita-mcp.lunaapps.fyi/mcp`, as a custom connector.
+Sentia's own, `https://sentia-mcp.lunaapps.fyi/mcp`, reads the GPU and the model calls, for the owner
+only (see [MCP tools](#mcp-tools)).
 The client registers itself, sends the person to sign in with Google, and shows an
 approval page; the tools then act on that person's data alone. An MCP server without a
 valid token answers 401, and a token is only valid on the server it was issued for.
