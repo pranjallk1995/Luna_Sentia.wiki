@@ -108,7 +108,7 @@ docker compose ps        # postgres, ollama, auth: "Up ... (healthy)"; adminer: 
 - `postgres (healthy)`: the server accepts connections (`pg_isready`).
 - `ollama (healthy)`: the model server answers (`ollama list`).
 - `auth (healthy)`: the sign-on service answers <http://127.0.0.1:19001/health>.
-- `monitor (healthy)`: the model monitor answers <http://127.0.0.1:19004/health>.
+- `monitor (healthy)`: the model monitor answers <http://127.0.0.1:19003/health>.
   If auth is not healthy, `luna.sh` prints its last log lines and starts no app.
 - `postgres-init` printed `Ready: luna<app>` for every app with a password set.
 
@@ -140,22 +140,22 @@ nvidia-smi
 ## Ports
 
 Every port is published on `127.0.0.1` only; a tunnel routes a public hostname to it.
-Sentia's services take 19000 onwards, the apps' MCP servers 18000 onwards, and their
-pages 18500 onwards, each in alphabetical order.
+Sentia's services take 19000 onwards, the MCP servers (Sentia's among the apps') 18000
+onwards, and the apps' pages 18500 onwards, each in alphabetical order.
 
 | Host port | Service | Typical tunnel hostname |
 | --- | --- | --- |
 | 19000 | Sentia: Adminer | (localhost only) |
 | 19001 | Sentia: auth (sign-on) | `auth.example.com` |
 | 19002 | Sentia: ComfyUI page, through the monitor | `comfyui.example.com` |
-| 19003 | Sentia: MCP server (GPU and model calls) | `sentia-mcp.example.com` |
-| 19004 | Sentia: model monitor page | `monitor.example.com` |
+| 19003 | Sentia: model monitor page | `monitor.example.com` |
 | 18000 | Fiora MCP | `fiora-mcp.example.com` |
 | 18001 | Lexia MCP | `lexia-mcp.example.com` |
 | 18002 | Lumia MCP | `lumia-mcp.example.com` |
-| 18003 | Vibia MCP | `vibia-mcp.example.com` |
-| 18004 | Visia MCP | `visia-mcp.example.com` |
-| 18005 | Vita MCP | `vita-mcp.example.com` |
+| 18003 | Sentia MCP (GPU and model calls) | `sentia-mcp.example.com` |
+| 18004 | Vibia MCP | `vibia-mcp.example.com` |
+| 18005 | Visia MCP | `visia-mcp.example.com` |
+| 18006 | Vita MCP | `vita-mcp.example.com` |
 | 18500 | Fiora UI | `fiora.example.com` |
 | 18501 | Lexia UI | `lexia.example.com` |
 | 18502 | Lumia UI | `lumia.example.com` |

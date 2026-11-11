@@ -24,7 +24,7 @@ plays, which Lumia's lights follow.
 | Database setup | `postgres-init` (one-shot) | Creates each app's role and database and syncs role passwords, then exits |
 | Accounts and sign-on | Starlette (`luna-sentia-auth`) | One Google sign-in for every app, the list of people, and sign-in for MCP connectors; host port 19001 |
 | Model server | Ollama (`luna-sentia-ollama-engine`) | Serves local models to every Luna app; never published on a host port |
-| Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19004 |
+| Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19003 |
 | Model pull | Ollama CLI (one-shot) | Pulls every model in `SENTIA_MODELS` at startup, then exits |
 | Image model | ComfyUI + Qwen-Image 2.1 (`luna-sentia-comfyui`) | Makes pictures for the apps (Luna Socia); takes turns with Ollama on the GPU; localhost port 19002 |
 | Image model pull | curl (one-shot) | Downloads Qwen-Image 2.1's files (about 24 GB) once, then exits |
@@ -186,14 +186,14 @@ averages and peaks, kept `MONITOR_SAMPLE_DAYS`, 30 by default), `model_calls` (k
 The page is for the owner only and signs in through Sentia, so like the apps it must
 be reached at an address under `SENTIA_AUTH_COOKIE_DOMAIN`. Route
 `SENTIA_MONITOR_PUBLIC_URL` (such as `https://monitor.example.com`) to
-`http://localhost:19004` in your tunnel. An app can name itself in an `X-Luna-App`
+`http://localhost:19003` in your tunnel. An app can name itself in an `X-Luna-App`
 header; otherwise the monitor names it from its container.
 The page names its stylesheet and script by their contents, so an update shows at once,
 without a hard refresh, even through Cloudflare's cache.
 
 ### MCP tools
 
-The monitor also serves an MCP server on `127.0.0.1:19003` (`monitor/app/mcp_server.py`),
+The monitor also serves an MCP server on `127.0.0.1:18003` (`monitor/app/mcp_server.py`),
 so an MCP client such as Claude can read the GPU and the model calls. Like the page, it
 is for the owner only: it signs in through Sentia like the apps' servers, and accepts
 only the owner's access token. Every tool reads; none changes anything, and none sees a
@@ -208,7 +208,7 @@ prompt or a reply. Times are UTC.
 | `get_ui_link` | The monitor page's address |
 
 With a tunnel, route a hostname under `SENTIA_AUTH_COOKIE_DOMAIN` (such as
-`sentia-mcp.example.com`) to `http://localhost:19003`, set it as `SENTIA_MCP_PUBLIC_URL`,
+`sentia-mcp.example.com`) to `http://localhost:18003`, set it as `SENTIA_MCP_PUBLIC_URL`,
 restart the monitor, and add `<SENTIA_MCP_PUBLIC_URL>/mcp` as a custom connector.
 
 
