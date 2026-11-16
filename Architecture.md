@@ -90,7 +90,10 @@ The 12 GB GPU holds Luna Socia's chat model (`huihui_ai/qwen3-abliterated:14b`, 
 or the apps' working models (Qwen3-VL 8B with SigLIP 2, CLAP or Docling), not both. The
 monitor, which every Ollama call passes through, decides who stays:
 
-- The resident model, `SENTIA_RESIDENT_MODEL`, is asked to stay loaded for good.
+- The resident model, `SENTIA_RESIDENT_MODEL`, is asked to stay loaded for good. It can be
+  a comma-separated list, such as Socia's chat model and a small vision model of her own
+  that fits beside it; `SENTIA_RESIDENT_CONTEXT` is then one context for all, or one per
+  model in the same order (`8192,4096`). Each missing one is loaded back on its own.
 - Every other model stays only `SENTIA_GUEST_KEEP_ALIVE` (2 minutes) after its last
   request, whatever the app asked. A request that asks a model to leave (`keep_alive` 0,
   as Socia sends before a picture) passes unchanged.
