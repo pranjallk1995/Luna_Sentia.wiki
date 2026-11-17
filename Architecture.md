@@ -50,14 +50,16 @@ collide.
 
 | Model | Served by | Used by | Before changing it |
 | --- | --- | --- | --- |
-| `qwen3-vl:8b-instruct` | Ollama | Lexia (`DOCUMENT_MODEL`), Visia (`VISION_MODEL`), Vibia (`CAPTION_MODEL`), Fiora (`OLLAMA_MODEL`), Socia's photo descriptions (`LUNASOCIA_VISION_MODEL`) | `model_checks/check_model.py`, then Lexia's, Visia's and Vibia's `model_evaluations/` |
-| `huihui_ai/qwen3-abliterated:14b` (Qwen3 14B, uncensored) | Ollama, resident at `SENTIA_RESIDENT_CONTEXT` | Socia's chat (`LUNASOCIA_CHAT_MODEL`) | `model_checks/check_model.py --context 8192`, then Socia's `model_evaluations/` |
+| `qwen3-vl:8b-instruct` | Ollama | Lexia (`DOCUMENT_MODEL`), Visia (`VISION_MODEL`), Vibia (`CAPTION_MODEL`), Fiora (`OLLAMA_MODEL`) | `model_checks/check_model.py`, then Lexia's, Visia's and Vibia's `model_evaluations/` |
+| `huihui_ai/qwen3-abliterated:8b` (Qwen3 8B, uncensored) | Ollama, resident at `SENTIA_RESIDENT_CONTEXT` | Socia's chat (`LUNASOCIA_CHAT_MODEL`) | `model_checks/check_model.py --context 8192`, then Socia's `model_evaluations/` |
+| `huihui_ai/qwen3-vl-abliterated:8b-instruct` (Qwen3-VL 8B, uncensored) | Ollama, in the chat model's place while Luna looks at a photo | Socia's photo replies (`LUNASOCIA_VISION_MODEL`) | Socia's cat game, then a few photos by hand |
 | `qwen3-embedding:0.6b` | Ollama | Lexia's semantic search (`EMBEDDING_MODEL`) | Re-embed with Lexia's `reindex_semantic_search` |
 | Qwen-Image 2.1 Turbo | ComfyUI | Socia's pictures of Luna | A few pictures by hand |
 | SigLIP 2 (`google/siglip2-base-patch16-224`) | Visia itself, GPU only | Visia's meaning search | Pinned in Visia's image; `backfill_metadata` re-embeds |
 | CLAP (`laion/clap-htsat-unfused`) | Vibia itself, GPU or CPU | Vibia's listening and search | Pinned in Vibia's image; every track is heard again |
 | Docling (layout, tables, OCR) | Lexia itself, GPU or CPU | Lexia's page reading | Pinned in Lexia's image |
-| Whisper `large-v3-turbo`, Kokoro 82M | Socia itself, CPU | Socia's voice messages and Luna's voice (`LUNASOCIA_STT_MODEL`, `LUNASOCIA_TTS_VOICE`) | Listen to a few replies; downloaded on first use |
+| Whisper `large-v3-turbo`, Kokoro 82M | Socia itself, GPU (about 1.75 GB, loaded at start) or CPU | Socia's voice messages and Luna's voice (`LUNASOCIA_STT_MODEL`, `LUNASOCIA_TTS_VOICE`, `LUNASOCIA_VOICE_DEVICE`) | Listen to a few replies; downloaded on first use |
+| InsightFace `buffalo_l` (SCRFD, ArcFace) | Socia itself, GPU (about 0.5 GB, loaded at start) or CPU | Whose faces are in a photo, Luna's or the owner's, told to her vision model | Socia's `model_evaluations/self_recognition.py`; non-commercial licence |
 
 See [Changing a model](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#changing-a-model) for what each check catches.
 
@@ -86,8 +88,8 @@ them all.
 
 ### GPU residency
 
-The 12 GB GPU holds Luna Socia's chat model (`huihui_ai/qwen3-abliterated:14b`, an uncensored Qwen3 14B, about 9.4 GB at 8k context)
-or the apps' working models (Qwen3-VL 8B with SigLIP 2, CLAP or Docling), not both. The
+The 12 GB GPU holds Luna Socia's chat model (`huihui_ai/qwen3-abliterated:8b`, an uncensored Qwen3 8B, about 5.2 GB at 8k context)
+with her voice and face models (about 2.3 GB, in Socia itself), or the apps' working models (Qwen3-VL 8B with SigLIP 2, CLAP or Docling), not both. The
 monitor, which every Ollama call passes through, decides who stays:
 
 - The resident model, `SENTIA_RESIDENT_MODEL`, is asked to stay loaded for good. It can be
@@ -100,6 +102,11 @@ monitor, which every Ollama call passes through, decides who stays:
 - Once no model has been used for `SENTIA_RESIDENT_IDLE_SECONDS` (30), ComfyUI is not
   drawing, and the GPU has room, the monitor loads the resident model back at
   `SENTIA_RESIDENT_CONTEXT` (8192, the context Socia asks for; any other would reload it).
+
+When Luna looks at a photo, Socia's vision model (`huihui_ai/qwen3-vl-abliterated:8b-instruct`,
+about 5.7 GB) takes the chat model's place for that reply, and Socia asks for the chat model
+back right after (about 4 s), before the monitor would. Measured on the RTX 5070: 8.6 GB at rest
+with her chat model, voice and face models, 10.5 GB while she looks at a photo.
 
 The apps' own models leave too: Visia's SigLIP 2, Vibia's CLAP, and Lexia's Docling each
 run in a child process that exits after `GPU_MODEL_IDLE_SECONDS` (120) unused
@@ -132,14 +139,15 @@ its database, and scores the two runs. Results hold personal data and stay out o
 | Lexia's documents | Worse extraction: values not found in the document's text, empty fields, malformed PAN, TAN, GSTIN and IFSC numbers, review flags, crashes, slower documents, and the known regressions of the last change | `Luna_Lexia/model_evaluations/` (`DOCUMENT_MODEL`) |
 | Visia's images | Captions and tags that match their image less well in SigLIP 2's space (what meaning search uses), failed replies, captions not in English | `Luna_Visia/model_evaluations/` (`VISION_MODEL`) |
 | Vibia's tracks | Captions that match the track's sound less well in CLAP's space, tags the evidence does not support, failed replies | `Luna_Vibia/model_evaluations/` (`CAPTION_MODEL`) |
+| Socia's photos | Telling photos apart (the cat game), and taking women who look like her for herself | `Luna_Socia/model_evaluations/` (`LUNASOCIA_VISION_MODEL`): the cat game and `self_recognition.py` |
 | Socia's chat | Texting style (length, lists, emoji), saying she is an AI, the wrong language, `create_image` called when it should not be or not called when it should, wrong tool arguments | `Luna_Socia/model_evaluations/` (`LUNASOCIA_CHAT_MODEL`), on a fixed set of made-up conversations |
 | Fits beside the others | A model that leaves no room for SigLIP 2, CLAP or Docling during a batch | `ollama ps` shows `100% GPU` while an evaluation runs; the monitor's page shows VRAM; Luna Socia's chat model is resident again afterwards |
-| One context size | Ollama reloading a model on every call | The apps all ask for 16k, Socia's photo descriptions too; Socia's chat asks for `SENTIA_RESIDENT_CONTEXT` (8k) |
+| One context size | Ollama reloading a model on every call | The apps all ask for 16k; Socia's chat asks for `SENTIA_RESIDENT_CONTEXT` (8k), and her vision model for `LUNASOCIA_VISION_CONTEXT_TOKENS` (8k) |
 | Unit tests | Code that breaks with the new setting | Each app's tests in CI; they use fake models, so they say nothing about a model's answers |
 
 The scores cannot judge everything: read the examples each `report.md` lists (the biggest
 drops, and every Socia reply) before deciding. Not covered: Fiora's parsing of bank messages
-its rules cannot read, and Socia's photo descriptions (`LUNASOCIA_VISION_MODEL`); check a
+its rules cannot read, and Socia's descriptions of photos for her later replies; check a
 few by hand after a change.
 
 ## Image model
@@ -179,9 +187,10 @@ stored history:
   cannot split VRAM by process, so the total includes Visia's SigLIP, Lexia's Docling,
   Vibia's CLAP, and Windows.
 - **Requests in flight and waiting**, and the models Ollama has loaded.
-- **Models outside Ollama**, which three apps run themselves on the same GPU: Visia's
+- **Models outside Ollama**, which four apps run themselves: on the same GPU, Visia's
   SigLIP 2 (image and text embeddings), Lexia's Docling (layout, table-structure, and
-  OCR models that read each document), and Vibia's CLAP (which hears each track). Their
+  OCR models that read each document), and Vibia's CLAP (which hears each track); on the
+  GPU or CPU, Socia's Whisper (voice messages), Kokoro (her voice) and face recognition. Their
   work never passes through the monitor, so each app counts it and reports it at
   `GET /api/models`, for the owner only. Every ten seconds the monitor asks, with the
   app's `LUNA<APP>_API_TOKEN` from this `.env`, and shows whether each model is loaded

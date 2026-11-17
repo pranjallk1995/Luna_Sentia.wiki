@@ -39,11 +39,11 @@ Sentia first when an app's release notes ask for a newer one. The latest release
 
 | App | Latest release |
 | --- | --- |
-| [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) | [v1.6.0](https://github.com/pranjallk1995/Luna_Sentia/releases/tag/v1.6.0) |
+| [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) | [v1.7.0](https://github.com/pranjallk1995/Luna_Sentia/releases/tag/v1.7.0) |
 | [Luna Fiora](https://github.com/pranjallk1995/Luna_Fiora) | [v0.1.1](https://github.com/pranjallk1995/Luna_Fiora/releases/tag/v0.1.1) (pre-release) |
 | [Luna Lexia](https://github.com/pranjallk1995/Luna_Lexia) | [v1.4.1](https://github.com/pranjallk1995/Luna_Lexia/releases/tag/v1.4.1) |
 | [Luna Lumia](https://github.com/pranjallk1995/Luna_Lumia) | [v1.2.2](https://github.com/pranjallk1995/Luna_Lumia/releases/tag/v1.2.2) |
-| [Luna Socia](https://github.com/pranjallk1995/Luna_Socia) | [v0.7.0](https://github.com/pranjallk1995/Luna_Socia/releases/tag/v0.7.0) (pre-release) |
+| [Luna Socia](https://github.com/pranjallk1995/Luna_Socia) | [v0.9.0](https://github.com/pranjallk1995/Luna_Socia/releases/tag/v0.9.0) (pre-release) |
 | [Luna Unia](https://github.com/pranjallk1995/Luna_Unia) | [v1.4.2](https://github.com/pranjallk1995/Luna_Unia/releases/tag/v1.4.2) |
 | [Luna Vibia](https://github.com/pranjallk1995/Luna_Vibia) | [v1.8.0](https://github.com/pranjallk1995/Luna_Vibia/releases/tag/v1.8.0) |
 | [Luna Visia](https://github.com/pranjallk1995/Luna_Visia) | [v1.5.2](https://github.com/pranjallk1995/Luna_Visia/releases/tag/v1.5.2) |
@@ -167,8 +167,8 @@ If `postgres` is not healthy, check `docker compose logs postgres`; an app
 started now will restart until the database answers. Models can still be
 downloading; that only delays the first model call, not startup.
 
-The first start pulls every model in `SENTIA_MODELS` (`qwen3-vl:8b-instruct`, `qwen3-embedding:0.6b`, and
-`huihui_ai/qwen3-abliterated:14b` by default), which can take several minutes. Follow progress with:
+The first start pulls every model in `SENTIA_MODELS` (`qwen3-vl:8b-instruct`, `qwen3-embedding:0.6b`,
+`huihui_ai/qwen3-abliterated:8b` and `huihui_ai/qwen3-vl-abliterated:8b-instruct` by default), which can take several minutes. Follow progress with:
 
 ```sh
 docker compose logs -f ollama-pull
