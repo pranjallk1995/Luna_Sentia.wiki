@@ -167,7 +167,7 @@ If `postgres` is not healthy, check `docker compose logs postgres`; an app
 started now will restart until the database answers. Models can still be
 downloading; that only delays the first model call, not startup.
 
-The first start pulls every model in `SENTIA_MODELS` (`qwen3-vl:8b-instruct`, `qwen3-embedding:0.6b`,
+The first start pulls every model in `SENTIA_MODELS` (`qwen3-embedding:0.6b`,
 `huihui_ai/qwen3-abliterated:8b` and `huihui_ai/qwen3-vl-abliterated:8b-instruct` by default), which can take several minutes. Follow progress with:
 
 ```sh

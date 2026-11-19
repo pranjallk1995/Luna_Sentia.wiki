@@ -50,9 +50,8 @@ collide.
 
 | Model | Served by | Used by | Before changing it |
 | --- | --- | --- | --- |
-| `qwen3-vl:8b-instruct` | Ollama | Lexia (`DOCUMENT_MODEL`), Visia (`VISION_MODEL`), Vibia (`CAPTION_MODEL`), Fiora (`OLLAMA_MODEL`) | `model_checks/check_model.py`, then Lexia's, Visia's and Vibia's `model_evaluations/` |
+| `huihui_ai/qwen3-vl-abliterated:8b-instruct` (Qwen3-VL 8B, uncensored) | Ollama, at 16k context for every app; in Socia's chat model's place while Luna looks at a photo | Lexia (`DOCUMENT_MODEL`), Visia (`VISION_MODEL`), Vibia (`CAPTION_MODEL`), Fiora (`OLLAMA_MODEL`), Socia's photo replies (`LUNASOCIA_VISION_MODEL`) | `model_checks/check_model.py`, then Lexia's, Visia's and Vibia's `model_evaluations/` and Socia's cat game |
 | `huihui_ai/qwen3-abliterated:8b` (Qwen3 8B, uncensored) | Ollama, resident at `SENTIA_RESIDENT_CONTEXT` | Socia's chat (`LUNASOCIA_CHAT_MODEL`) | `model_checks/check_model.py --context 8192`, then Socia's `model_evaluations/` |
-| `huihui_ai/qwen3-vl-abliterated:8b-instruct` (Qwen3-VL 8B, uncensored) | Ollama, in the chat model's place while Luna looks at a photo | Socia's photo replies (`LUNASOCIA_VISION_MODEL`) | Socia's cat game, then a few photos by hand |
 | `qwen3-embedding:0.6b` | Ollama | Lexia's semantic search (`EMBEDDING_MODEL`) | Re-embed with Lexia's `reindex_semantic_search` |
 | Qwen-Image 2.1 Turbo | ComfyUI | Socia's pictures of Luna | A few pictures by hand |
 | SigLIP 2 (`google/siglip2-base-patch16-224`) | Visia itself, GPU only | Visia's meaning search | Pinned in Visia's image; `backfill_metadata` re-embeds |
@@ -68,7 +67,7 @@ See [Changing a model](https://github.com/pranjallk1995/Luna_Sentia/wiki/Archite
 copy `.env.example` to `.env` and edit it:
 
 ```dotenv
-SENTIA_MODELS=qwen3-vl:8b-instruct qwen3-embedding:0.6b llama3.2-vision:11b
+SENTIA_MODELS=qwen3-embedding:0.6b huihui_ai/qwen3-abliterated:8b huihui_ai/qwen3-vl-abliterated:8b-instruct llama3.2-vision:11b
 ```
 
 Restart with `docker compose up -d` to pull the new models. Each app then
@@ -124,7 +123,7 @@ Three settings in `.env` tune the server for a 12 GB GPU:
 | Variable | Value | Why |
 | --- | --- | --- |
 | `OLLAMA_FLASH_ATTENTION` | `1` | Needed for a quantized KV cache; less memory per token |
-| `OLLAMA_KV_CACHE_TYPE` | `q8_0` | Halves the KV cache: Qwen3-VL at 16k takes 6.6 GB instead of 7.8 GB |
+| `OLLAMA_KV_CACHE_TYPE` | `q8_0` | Halves the KV cache: Qwen3-VL 8B at 16k takes about 6.1 GB instead of 7.8 GB |
 | `OLLAMA_NUM_PARALLEL` | `1` | Ollama does not run Qwen3-VL requests in parallel ("model architecture does not currently support parallel requests"), so requests from the apps queue |
 
 ### Changing a model
@@ -144,7 +143,7 @@ its database, and scores the two runs. Results hold personal data and stay out o
 | Socia's photos | Telling photos apart (the cat game), and taking women who look like her for herself | `Luna_Socia/model_evaluations/` (`LUNASOCIA_VISION_MODEL`): the cat game and `self_recognition.py` |
 | Socia's chat | Texting style (length, lists, emoji), saying she is an AI, the wrong language, `create_image` called when it should not be or not called when it should, wrong tool arguments | `Luna_Socia/model_evaluations/` (`LUNASOCIA_CHAT_MODEL`), on a fixed set of made-up conversations |
 | Fits beside the others | A model that leaves no room for SigLIP 2, CLAP or Docling during a batch | `ollama ps` shows `100% GPU` while an evaluation runs; the monitor's page shows VRAM; Luna Socia's chat model is resident again afterwards |
-| One context size | Ollama reloading a model on every call | The apps all ask for 16k; Socia's chat asks for `SENTIA_RESIDENT_CONTEXT` (8k), and her vision model for `LUNASOCIA_VISION_CONTEXT_TOKENS` (8k) |
+| One context size | Ollama reloading a model on every call | The vision model is asked for 16k by every app, Socia's photos included (`LUNASOCIA_VISION_CONTEXT_TOKENS`); Socia's chat asks for `SENTIA_RESIDENT_CONTEXT` (8k) |
 | Unit tests | Code that breaks with the new setting | Each app's tests in CI; they use fake models, so they say nothing about a model's answers |
 
 The scores cannot judge everything: read the examples each `report.md` lists (the biggest

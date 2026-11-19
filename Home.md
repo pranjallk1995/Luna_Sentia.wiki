@@ -33,8 +33,8 @@ A fresh clone starts with `./luna.sh start` and no `.env`.
 | [Luna Vita](https://github.com/pranjallk1995/Luna_Vita) | Its database and the shared network (reaches Luna Visia through it) |
 | [Luna Lumia](https://github.com/pranjallk1995/Luna_Lumia) | Its database and the shared network (reaches Luna Vibia through it, so the lights follow the mood of the music Vibia plays) |
 
-> **GPU requirement for the default model:** `qwen3-vl:8b-instruct`, which Visia,
-> Lexia, Fiora, and Vibia all use, is larger than 6 GB and, with the default `gpus: all` setting, needs an NVIDIA GPU with at least
+> **GPU requirement for the default model:** `huihui_ai/qwen3-vl-abliterated:8b-instruct`, which Visia,
+> Lexia, Fiora, Vibia and Socia's photos all use, is larger than 6 GB and, with the default `gpus: all` setting, needs an NVIDIA GPU with at least
 > 8 GB of VRAM. See [CPU fallback](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations#cpu-fallback) to run without one.
 
 ## In this wiki
