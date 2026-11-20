@@ -91,15 +91,17 @@ The 12 GB GPU holds Luna Socia's chat model (`huihui_ai/qwen3-abliterated:8b`, a
 with her voice (about 1.75 GB, in Socia itself), or the apps' working models (Qwen3-VL 8B with SigLIP 2, CLAP or Docling), not both. The
 monitor, which every Ollama call passes through, decides who stays:
 
-- The resident model, `SENTIA_RESIDENT_MODEL`, is asked to stay loaded for good. It can be
-  a comma-separated list, such as Socia's chat model and a small vision model of her own
-  that fits beside it; `SENTIA_RESIDENT_CONTEXT` is then one context for all, or one per
-  model in the same order (`8192,4096`). Each missing one is loaded back on its own.
+- The resident models, `SENTIA_RESIDENT_MODEL`, are asked to stay loaded for good: a
+  comma-separated list, by default Socia's chat model and her embedding model
+  (`huihui_ai/qwen3-abliterated:8b,qwen3-embedding:0.6b`). `SENTIA_RESIDENT_CONTEXT` is
+  one context for all, or one per model in the same order (`8192,4096`). A resident asked
+  without a context (an embedding call) is given its own, so Ollama never reloads it. Each
+  missing one is loaded back on its own.
 - Every other model stays only `SENTIA_GUEST_KEEP_ALIVE` (2 minutes) after its last
   request, whatever the app asked. A request that asks a model to leave (`keep_alive` 0,
   as Socia sends before a picture) passes unchanged.
 - Once no model has been used for `SENTIA_RESIDENT_IDLE_SECONDS` (30), ComfyUI is not
-  drawing, and the GPU has room, the monitor loads the resident model back at
+  drawing, and the GPU has room, the monitor loads the resident models back at
   `SENTIA_RESIDENT_CONTEXT` (8192, the context Socia asks for; any other would reload it).
 
 When Luna looks at a photo, Socia's vision model (`huihui_ai/qwen3-vl-abliterated:8b-instruct`,
