@@ -3,7 +3,7 @@
 ![Ollama included](https://img.shields.io/badge/Ollama-included-111111?logo=ollama&logoColor=white)
 ![PostgreSQL included](https://img.shields.io/badge/PostgreSQL-included-4169E1?logo=postgresql&logoColor=white)
 ![NVIDIA GPU optional](https://img.shields.io/badge/NVIDIA_GPU-optional-76B900?logo=nvidia&logoColor=white)
-![Status: v1.4](https://img.shields.io/badge/Status-v1.4-2EA043)
+![Status: v1.9](https://img.shields.io/badge/Status-v1.9-2EA043)
 
 ## The shared models, database, sign-in, and network for the Luna apps
 

@@ -39,15 +39,15 @@ Sentia first when an app's release notes ask for a newer one. The latest release
 
 | App | Latest release |
 | --- | --- |
-| [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) | [v1.8.0](https://github.com/pranjallk1995/Luna_Sentia/releases/tag/v1.8.0) |
-| [Luna Fiora](https://github.com/pranjallk1995/Luna_Fiora) | [v0.1.1](https://github.com/pranjallk1995/Luna_Fiora/releases/tag/v0.1.1) (pre-release) |
-| [Luna Lexia](https://github.com/pranjallk1995/Luna_Lexia) | [v1.4.1](https://github.com/pranjallk1995/Luna_Lexia/releases/tag/v1.4.1) |
-| [Luna Lumia](https://github.com/pranjallk1995/Luna_Lumia) | [v1.2.2](https://github.com/pranjallk1995/Luna_Lumia/releases/tag/v1.2.2) |
-| [Luna Socia](https://github.com/pranjallk1995/Luna_Socia) | [v1.1.1](https://github.com/pranjallk1995/Luna_Socia/releases/tag/v1.1.1) |
-| [Luna Unia](https://github.com/pranjallk1995/Luna_Unia) | [v1.4.2](https://github.com/pranjallk1995/Luna_Unia/releases/tag/v1.4.2) |
-| [Luna Vibia](https://github.com/pranjallk1995/Luna_Vibia) | [v1.8.0](https://github.com/pranjallk1995/Luna_Vibia/releases/tag/v1.8.0) |
-| [Luna Visia](https://github.com/pranjallk1995/Luna_Visia) | [v1.5.2](https://github.com/pranjallk1995/Luna_Visia/releases/tag/v1.5.2) |
-| [Luna Vita](https://github.com/pranjallk1995/Luna_Vita) | [v1.5.2](https://github.com/pranjallk1995/Luna_Vita/releases/tag/v1.5.2) |
+| [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) | [v1.9.1](https://github.com/pranjallk1995/Luna_Sentia/releases/tag/v1.9.1) |
+| [Luna Fiora](https://github.com/pranjallk1995/Luna_Fiora) | [v0.2.0](https://github.com/pranjallk1995/Luna_Fiora/releases/tag/v0.2.0) (pre-release) |
+| [Luna Lexia](https://github.com/pranjallk1995/Luna_Lexia) | [v1.5.1](https://github.com/pranjallk1995/Luna_Lexia/releases/tag/v1.5.1) |
+| [Luna Lumia](https://github.com/pranjallk1995/Luna_Lumia) | [v1.3.0](https://github.com/pranjallk1995/Luna_Lumia/releases/tag/v1.3.0) |
+| [Luna Socia](https://github.com/pranjallk1995/Luna_Socia) | [v1.3.2](https://github.com/pranjallk1995/Luna_Socia/releases/tag/v1.3.2) |
+| [Luna Unia](https://github.com/pranjallk1995/Luna_Unia) | [v1.4.3](https://github.com/pranjallk1995/Luna_Unia/releases/tag/v1.4.3) |
+| [Luna Vibia](https://github.com/pranjallk1995/Luna_Vibia) | [v1.9.1](https://github.com/pranjallk1995/Luna_Vibia/releases/tag/v1.9.1) |
+| [Luna Visia](https://github.com/pranjallk1995/Luna_Visia) | [v1.6.1](https://github.com/pranjallk1995/Luna_Visia/releases/tag/v1.6.1) |
+| [Luna Vita](https://github.com/pranjallk1995/Luna_Vita) | [v1.6.0](https://github.com/pranjallk1995/Luna_Vita/releases/tag/v1.6.0) |
 
 ## Start everything
 
