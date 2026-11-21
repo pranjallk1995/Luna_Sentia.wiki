@@ -198,7 +198,6 @@ onwards, and the apps' pages 18500 onwards, each in alphabetical order.
 | --- | --- | --- |
 | 19000 | Sentia: Adminer | (localhost only) |
 | 19001 | Sentia: auth (sign-on) | `auth.example.com` |
-| 19002 | Sentia: ComfyUI page, through the monitor | `comfyui.example.com` |
 | 19003 | Sentia: model monitor page | `monitor.example.com` |
 | 18000 | Fiora MCP | `fiora-mcp.example.com` |
 | 18001 | Lexia MCP | `lexia-mcp.example.com` |
