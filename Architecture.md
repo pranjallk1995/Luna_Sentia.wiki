@@ -177,8 +177,15 @@ image model's two big parts at once, so each picture takes three turns:
 Each pass gives its GPU memory and RAM back when its process exits, so nothing is left behind
 between pictures (ComfyUI, before it, kept about 15 GB of RAM). The monitor sees the picture
 in `/status` and waits until it is done to load the resident models back. Measured on the RTX
-5070: a picture with Luna's references in about 1.5–2 minutes, at most 8.3 GB of the GPU and 7.7 GB
-of RAM.
+5070: a picture with Luna's references in about 1.5–4 minutes, at most 9.8 GB of the GPU and 7.7 GB
+of RAM. Luna Socia also takes her voice models (Whisper and Kokoro, 1.6 GB) off the GPU while a
+picture is drawn, and loads them back after.
+
+All the references of one picture share two pictures' worth of pixels (2 × 1024 × 1024): each
+becomes tokens for the text encoder and latents beside the picture's, so five at full size read
+in 12 GB and spilled out of the card (more than 10 minutes a picture), while five sharing them
+draw in 80 s. The picture's own size stays as asked. While a picture is made, `/status` and the
+monitor's Models card show how much of the GPU the running pass holds.
 
 The weights are not in the image. On its first start, `app/weights.py` downloads Qwen's
 release (31 GB, at a pinned revision) into `luna_sentia_imagegen`, quantizes the text encoder
@@ -211,7 +218,7 @@ stored history:
   Vibia's CLAP, and Windows.
 - **Requests in flight and waiting.**
 - **Every model**: those loaded now in one table, Ollama's, the image model's (while it makes
-  a picture) and the apps' own, with their VRAM, what they are for and when they unload. Then
+  a picture, with the GPU memory its running pass holds) and the apps' own, with their VRAM, what they are for and when they unload. Then
   **Models by app**, one row each: the Ollama models it is set up for (the [Models](#models)
   table, which a test keeps the page in step with) with its calls to each from `model_calls`,
   and the models it runs itself, a dot marking those loaded now; models it called but is not
