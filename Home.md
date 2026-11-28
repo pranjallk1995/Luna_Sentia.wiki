@@ -12,10 +12,7 @@ holding each app's database, one Ollama server and its models, single sign-on
 for every app, one Adminer for browsing the databases, and the private Docker
 network the apps share. The apps bundle none of these: they join
 `luna_sentia_network`, keep their data in `luna-sentia-db`, sign people in
-through `luna-sentia-auth`, and call `http://luna-sentia-ollama:11434`. A model monitor
-times every model call and samples the GPU, and its MCP server lets the owner's assistant
-read both (see [MCP tools](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#mcp-tools)).
-A fresh clone starts with `./luna.sh start` and no `.env`.
+through `luna-sentia-auth`, and call `http://luna-sentia-ollama:11434`.
 
 > **Sentia must be running and healthy before any app starts.** Every app
 > stores its data in Sentia's PostgreSQL, signs people in through Sentia's auth
@@ -25,7 +22,7 @@ A fresh clone starts with `./luna.sh start` and no `.env`.
 
 | App | Uses Sentia for |
 | --- | --- |
-| [Luna Visia](https://github.com/pranjallk1995/Luna_Visia) | Its database; image captions and tags (`VISION_MODEL`) |
+| [Luna Visia](https://github.com/pranjallk1995/Luna_Visia) | Its database (pgvector); image captions and tags (`VISION_MODEL`); embeds images with its own SigLIP 2 model on the GPU, not through Sentia's Ollama |
 | [Luna Fiora](https://github.com/pranjallk1995/Luna_Fiora) | Its database; parsing ambiguous bank messages (`OLLAMA_MODEL`) |
 | [Luna Lexia](https://github.com/pranjallk1995/Luna_Lexia) | Its database; classifying documents and extracting their details (`DOCUMENT_MODEL`); semantic search (`EMBEDDING_MODEL`, pgvector) |
 | [Luna Vibia](https://github.com/pranjallk1995/Luna_Vibia) | Its database (pgvector); captions and tags for music (`CAPTION_MODEL`); listens to and embeds tracks with its own CLAP model on the GPU, not through Sentia's Ollama; reaches Luna Visia for cover art; plays tracks on the host's speakers through its own PulseAudio mount, not Sentia |

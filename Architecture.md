@@ -27,7 +27,7 @@ play music, dim the lights or find a photo from the chat.
 | Database setup | `postgres-init` (one-shot) | Creates each app's role and database and syncs role passwords, then exits |
 | Accounts and sign-on | Starlette (`luna-sentia-auth`) | One Google sign-in for every app, the list of people, and sign-in for MCP connectors; host port 19001 |
 | Model server | Ollama (`luna-sentia-ollama-engine`) | Serves local models to every Luna app; never published on a host port |
-| Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19003 |
+| Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19003, and the owner's MCP server (GPU and model calls) on 18003 |
 | Model pull | Ollama CLI (one-shot) | Pulls every model in `SENTIA_MODELS` at startup, then exits |
 | Image model | diffusers + Qwen-Image 2.1 Turbo (`luna-sentia-imagegen`) | Makes pictures for the apps (Luna Socia), one at a time; takes the GPU from Ollama for each and gives it back; no host port |
 | Database UI | Adminer | Browses every app's database, on localhost port 19000 |
@@ -88,7 +88,7 @@ them all.
 ### GPU residency
 
 The 12 GB GPU holds Luna Socia's chat model (`huihui_ai/qwen3-abliterated:8b`, an uncensored Qwen3 8B, about 5.2 GB at 8k context)
-with her voice (about 1.75 GB, in Socia itself), or the apps' working models (Qwen3-VL 8B with SigLIP 2, CLAP or Docling), not both. The
+and the embedding model her memory reads with every turn (`qwen3-embedding:0.6b`, 1 GB at 4k), with her voice (about 1.75 GB, in Socia itself), or the apps' working models (Qwen3-VL 8B with SigLIP 2, CLAP or Docling), not both. The
 monitor, which every Ollama call passes through, decides who stays:
 
 - The resident models, `SENTIA_RESIDENT_MODEL`, are asked to stay loaded for good: a
@@ -128,6 +128,26 @@ Three settings in `.env` tune the server for a 12 GB GPU:
 | `OLLAMA_NUM_PARALLEL` | `1` | Ollama does not run Qwen3-VL requests in parallel ("model architecture does not currently support parallel requests"), so requests from the apps queue |
 
 ### Changing a model
+
+**Last changed:** the vision model of Lexia, Visia, Vibia and Fiora, `qwen3-vl:8b-instruct` to
+`huihui_ai/qwen3-vl-abliterated:8b-instruct`, the model Socia already used for photos, on
+2026-11-19, so one vision model serves every app at one context (16k, 6.1 GB). On Lexia's 89
+documents it raised fewer review flags (17, not 21), filled more fields (90.0 %, not 89.2 %)
+and was 20 % faster, and none of the fields `qwen3.5:9b` emptied changed. On Visia's images
+it tied, and on Vibia's tracks it was slightly worse (tags grounded 0.91, not 0.94). See each
+app's `model_evaluations/README.md`.
+
+**Changed before that:** Socia's chat model, `huihui_ai/qwen3-abliterated:14b` to
+`huihui_ai/qwen3-abliterated:8b`, and her photos from descriptions by `qwen3-vl:8b-instruct`
+to `huihui_ai/qwen3-vl-abliterated:8b-instruct` seeing them, on 2026-11-16, after Socia's
+evaluation: the 8B calls her tools as well as the 14B, answers about twice as fast, and leaves
+room on the GPU for her voice and for a vision model that sees the photos themselves, which
+told photos apart far better than her chat model reading descriptions of them.
+
+**Last tried:** `qwen3.5:9b` for `qwen3-vl:8b-instruct`, on 2026-11-10. Not adopted: on
+Lexia's 89 documents it fixed PF amounts on payslips and ID numbers, but left Form 16
+employer PANs, two payslips' net pay and most rent-agreement dates empty. See
+`Luna_Lexia/model_evaluations/README.md`.
 
 Before a model replaces another in `SENTIA_MODELS` (and in the apps' `.env` settings that
 name it), run these checks. Each app that uses the model has its own evaluation in its
@@ -179,8 +199,7 @@ Each pass gives its GPU memory and RAM back when its process exits, so nothing i
 between pictures (ComfyUI, before it, kept about 15 GB of RAM). The monitor sees the picture
 in `/status` and waits until it is done to load the resident models back. Measured on the RTX
 5070: a picture with Luna's references in about 1.5–4 minutes, at most 9.8 GB of the GPU and 7.7 GB
-of RAM. Luna Socia also takes her voice models (Whisper and Kokoro, 1.6 GB) off the GPU while a
-picture is drawn, and loads them back after.
+of RAM.
 
 All the references of one picture share two pictures' worth of pixels (2 × 1024 × 1024): each
 becomes tokens for the text encoder and latents beside the picture's, so five at full size read
@@ -197,7 +216,7 @@ pictures with a 503 saying so. An 8-bit text encoder follows the scene a little 
 ## Model monitor
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/pranjallk1995/Luna_Sentia/main/assets/luna-sentia-monitor.webp" alt="The model monitor while Luna Lexia reads a document: one request in flight, the GPU's power, Lexia's calls on the timeline, and the Models card" width="900">
+  <img src="https://github.com/pranjallk1995/Luna_Sentia/raw/main/assets/luna-sentia-monitor.webp" alt="The model monitor while Luna Lexia reads a document: one request in flight, the GPU's power, Lexia's calls on the timeline split into loading, reading input and writing output, and the Models card with qwen3-vl:8b-instruct, the apps that called it, and Luna Socia's voice and memory models with their measured VRAM" width="900">
 </p>
 
 <p align="center"><em>The monitor while Luna Lexia reads a document: its calls on the timeline, split into
@@ -218,9 +237,13 @@ stored history:
   cannot split VRAM by process, so the total includes Visia's SigLIP, Lexia's Docling,
   Vibia's CLAP, and Windows.
 - **Requests in flight and waiting.**
+- **A filter by app and model**, above Live and History: pick apps, models, or both, and the
+  call timeline, recent calls, the verdict, the table by app and model, the model loads and
+  the Models card show only theirs (History asks the database for just those). The GPU charts
+  stay whole, as every app shares the card. The choice is kept in the browser.
 - **Every model**: those loaded now in one table, Ollama's, the image model's (while it makes
-  a picture, with the GPU memory its running pass holds) and the apps' own, with their VRAM, what they are for and when they unload. Then
-  **Models by app**, one row each: the Ollama models it is set up for (the [Models](#models)
+  a picture) and the apps' own, with their VRAM, what they are for and when they unload. Then
+  **Models by app**, one row each: the Ollama models it is set up for (the [Models](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#models)
   table, which a test keeps the page in step with) with its calls to each from `model_calls`,
   and the models it runs itself, a dot marking those loaded now; models it called but is not
   set up for, such as old ones, fold into one line. Last, the models not loaded now, a name
@@ -277,7 +300,6 @@ With a tunnel, route a hostname under `SENTIA_AUTH_COOKIE_DOMAIN` (such as
 `sentia-mcp.example.com`) to `http://localhost:18003`, set it as `SENTIA_MCP_PUBLIC_URL`,
 restart the monitor, and add `<SENTIA_MCP_PUBLIC_URL>/mcp` as a custom connector.
 
-
 ## Shared PostgreSQL
 
 One PostgreSQL 17 server, `luna-sentia-db`, holds every app's data. Each app
@@ -317,10 +339,12 @@ Open a SQL shell: `docker compose exec postgres psql -U sentia -d lunavita`.
 ## Single sign-on
 
 `auth` gives every Luna app one shared sign-in. The first app you open sends you
-to Sentia, which signs you in with Google once and sets an HTTP-only, secure
+to Sentia, which signs you in with Google once (or, with no Google client set, offers
+the owner a one-click sign-in on localhost) and sets an HTTP-only, secure
 `luna_sso` cookie for the parent domain of all the apps (`lunaapps.fyi`). Every
 app then reads that cookie, asks Sentia over `luna_sentia_network` whose session
-it is (`GET /session`), and applies its own `LUNA<APP>_ALLOWED_EMAILS`. Opening
+it is (`GET /session`), and applies its own `LUNA<APP>_ALLOWED_EMAILS`; Sentia's owner
+is always allowed, so a blank list means the owner only. Opening
 another app needs no second sign-in, and **Sign out** in any app ends the session
 for all of them (other open apps notice within a minute). Sessions last
 `SENTIA_AUTH_SESSION_DAYS` (30) and are stored, hashed, in the `lunaauth`
@@ -328,22 +352,20 @@ database.
 
 | Route | Purpose |
 | --- | --- |
-| `/login?next=<app url>` | Sign in with Google (skipped when already signed in), then return to the app |
+| `/login?next=<app url>` | Sign in with Google (skipped when already signed in), then return to the app; without Google, the owner's one-click sign-in on localhost |
+| `/login/owner` | The one-click sign-in's form, accepted only without Google, with Sentia and the request both on localhost and no cookie domain |
 | `/callback` | Google's redirect back to Sentia |
 | `/logout?next=<app url>` | End the session for every app, then return |
 | `/session` | For app servers: the account behind the `X-Luna-Session` token |
 | `/` | Who is signed in, with a sign-out link |
 
-Without a Google client (`SENTIA_AUTH_GOOGLE_CLIENT_ID` and `_SECRET` blank), on localhost and
-with no cookie domain, the sign-in page offers **Continue as owner** instead: one click signs in
-the owner (`SENTIA_AUTH_OWNER_EMAIL`, or `owner@localhost` when blank). It is never offered on a
-public address, and the localhost default `SENTIA_AUTH_SECRET` is refused there.
-
 Only addresses under `SENTIA_AUTH_COOKIE_DOMAIN` (or localhost, when it is
 blank) are accepted as `next`, so the service cannot be used to redirect
 anywhere else.
 
-Set up once:
+A fresh clone works without any of the steps below: the owner signs in with one click
+on localhost, as `owner@localhost`, and the secrets keep their localhost defaults. To
+let other people in, sign in from other devices, or go through a tunnel, set up once:
 
 1. **Public address.** Without a tunnel, keep the defaults:
    `SENTIA_AUTH_PUBLIC_URL=http://localhost:19001` and a blank
@@ -358,10 +380,10 @@ Set up once:
    authorized redirect URIs (`http://localhost:19001/callback` without a tunnel). Set `SENTIA_AUTH_GOOGLE_CLIENT_ID` and
    `SENTIA_AUTH_GOOGLE_CLIENT_SECRET`.
 3. **Secrets and accounts.** Set `SENTIA_AUTH_SECRET` (`openssl rand -hex 32`),
-   `LUNAAUTH_DB_PASSWORD`, `SENTIA_AUTH_OWNER_EMAIL`, the account that manages
-   everyone else at `/admin`, and each app's `LUNA<APP>_API_TOKEN`, equal to that app's,
+   `LUNAAUTH_DB_PASSWORD`, `SENTIA_AUTH_OWNER_EMAIL` (required with Google), the
+   account that manages everyone else at `/admin`, and each app's `LUNA<APP>_API_TOKEN`, equal to that app's,
    so deleting a person reaches its data. Each app can narrow who uses it with `LUNA<APP>_ALLOWED_EMAILS`; `*` allows
-   everyone with an account. If the Google client's consent screen is in Testing, add
+   everyone with an account, and blank allows the owner only. If the Google client's consent screen is in Testing, add
    each person as a test user there too.
 4. **Apps.** In each app's `.env`, set `LUNA_SSO_URL` to the public address and
    `LUNA_SSO_INTERNAL_URL` to `http://luna-sentia-auth:8000`.
@@ -439,9 +461,9 @@ page and from each Hidden tab.
 
 ### Connecting an MCP client
 
-Add a server's address, such as `https://vita-mcp.lunaapps.fyi/mcp`, as a custom connector.
-Sentia's own, `https://sentia-mcp.lunaapps.fyi/mcp`, reads the GPU and the model calls, for the owner
-only (see [MCP tools](#mcp-tools)).
+Add a server's address, such as `https://vita-mcp.lunaapps.fyi/mcp`, as a custom connector. Sentia's own,
+`https://sentia-mcp.lunaapps.fyi/mcp`, reads the GPU and the model calls, for the owner only
+(see [MCP tools](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#mcp-tools)).
 The client registers itself, sends the person to sign in with Google, and shows an
 approval page; the tools then act on that person's data alone. An MCP server without a
 valid token answers 401. A token asked for one server (with `resource`) is valid only
@@ -588,3 +610,4 @@ erDiagram
         int4 context
     }
 ```
+

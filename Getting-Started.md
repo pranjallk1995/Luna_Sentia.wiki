@@ -16,7 +16,7 @@ app's database, then starts each cloned app, with Unia last. Once a stack is up,
 the images its new ones replaced. The first start also downloads the models, several GB,
 so it can take a while: `docker compose logs -f ollama-pull` in `Luna_Sentia` shows the
 progress. Then open Unia at <http://localhost:42069>, or an app at its port in
-[Ports](#ports), and sign in as the owner with one click.
+[Ports](https://github.com/pranjallk1995/Luna_Sentia/wiki/Getting-Started#ports), and sign in as the owner with one click.
 
 | To | Run |
 | --- | --- |
@@ -30,7 +30,7 @@ progress. Then open Unia at <http://localhost:42069>, or an app at its port in
 
 Before reaching Luna through a tunnel, give each stack its own secrets in its `.env` (see
 each `.env.example`). `start` refuses a public address that still uses a localhost default.
-[Start everything](#start-everything) has the details.
+[Start everything](https://github.com/pranjallk1995/Luna_Sentia/wiki/Getting-Started#start-everything) has the details and a short video of each command.
 
 ## Releases
 
@@ -44,7 +44,7 @@ Sentia first when an app's release notes ask for a newer one. The latest release
 | [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) | [v2.0.7](https://github.com/pranjallk1995/Luna_Sentia/releases/tag/v2.0.7) |
 | [Luna Fiora](https://github.com/pranjallk1995/Luna_Fiora) | Early access: no releases yet, `latest` images from `main` |
 | [Luna Lexia](https://github.com/pranjallk1995/Luna_Lexia) | [v2.4.2](https://github.com/pranjallk1995/Luna_Lexia/releases/tag/v2.4.2) |
-| [Luna Lumia](https://github.com/pranjallk1995/Luna_Lumia) | [v2.1.0](https://github.com/pranjallk1995/Luna_Lumia/releases/tag/v2.1.0) |
+| [Luna Lumia](https://github.com/pranjallk1995/Luna_Lumia) | [v2.2.0](https://github.com/pranjallk1995/Luna_Lumia/releases/tag/v2.2.0) |
 | [Luna Socia](https://github.com/pranjallk1995/Luna_Socia) | [v2.1.3](https://github.com/pranjallk1995/Luna_Socia/releases/tag/v2.1.3) |
 | [Luna Unia](https://github.com/pranjallk1995/Luna_Unia) | [v2.0.1](https://github.com/pranjallk1995/Luna_Unia/releases/tag/v2.0.1) |
 | [Luna Vibia](https://github.com/pranjallk1995/Luna_Vibia) | [v2.1.2](https://github.com/pranjallk1995/Luna_Vibia/releases/tag/v2.1.2) |
@@ -54,7 +54,7 @@ Sentia first when an app's release notes ask for a newer one. The latest release
 ## Start everything
 
 <p align="center">
-  <a href="https://github.com/pranjallk1995/Luna_Sentia/raw/main/assets/luna-sh-demo.mp4"><img src="https://raw.githubusercontent.com/pranjallk1995/Luna_Sentia/main/assets/luna-sh-demo.webp" alt="A terminal running luna.sh: starting Sentia and every app, showing one app's containers, stopping and starting Lumia alone, listing every app's containers, then watching Lumia while a saved file syncs and restarts its UI" width="900"></a>
+  <a href="https://github.com/pranjallk1995/Luna_Sentia/raw/main/assets/luna-sh-demo.mp4"><img src="https://github.com/pranjallk1995/Luna_Sentia/raw/main/assets/luna-sh-demo.webp" alt="A terminal running luna.sh: starting Sentia and every app, showing one app's containers, stopping and starting Lumia alone, listing every app's containers, then watching Lumia while a saved file syncs and restarts its UI" width="900"></a>
 </p>
 
 <p align="center"><em>Start everything, check one app, stop and start it alone, list every app, then
@@ -65,24 +65,25 @@ and Adminer is up, runs `postgres-init` so every app's database exists, starts
 the sign-on service and the model monitor and waits for them, then starts each app in turn, waiting until its services are running or
 healthy. It
 works from this repository (`./luna.sh`) or copied into the folder that holds
-`Luna_Sentia` and the app folders (`../luna.sh` from here, as below). An app
-whose folder is missing is skipped, so cloning only some apps is enough; an app
-that fails to start does not hold up the others, and the script names it at the end
-and exits with an error.
+`Luna_Sentia` and the app folders (`../luna.sh` from here, as below). It finds the
+apps itself: every `Luna_<App>` folder beside `Luna_Sentia` with a
+`docker-compose.yaml` starts, so cloning only some apps is enough, and a new app
+starts as soon as it is cloned. Known apps start in the usual order, any others after
+them alphabetically, and Unia last. An app that fails to start does not hold up the
+others, and the script names it at the end and exits with an error.
 
-To run on one machine without a tunnel, clone `Luna_Sentia` and the apps you want
-into one folder and run `./Luna_Sentia/luna.sh start`. No `.env` is needed: every
-password, token, and secret has a localhost default (`lunasentia-dev`, `luna<app>-dev`,
-...), and without a Google client the owner signs in with one click on localhost
-(see [Single sign-on](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#single-sign-on)).
-Without an argument, `start` runs every `Luna_<App>` folder beside Sentia that has a
-`docker-compose.yaml`, in the usual order and Unia last. Each app then opens at
-`http://localhost:<port>`: Fiora 18500, Lexia 18501, Lumia 18502, Socia 18503,
-Vibia 18504, Visia 18505, Vita 18506, and Unia 42069 (see [Ports](#ports)).
+To run on one machine, clone `Luna_Sentia` and the apps you want into one folder and
+run `./Luna_Sentia/luna.sh start`. That is all: no `.env` is needed. Every password,
+token and secret has a localhost default (`lunasentia-dev` for Sentia's own roles,
+`luna<app>-dev` for each app's), and without a Google client the sign-in page offers
+the owner a one-click **Continue as owner**, which works on localhost only. Each app
+then opens at `http://localhost:<port>`: Fiora 18500, Lexia 18501, Lumia 18502,
+Socia 18503, Vibia 18504, Visia 18505, Vita 18506, and Unia 42069 (see [Ports](https://github.com/pranjallk1995/Luna_Sentia/wiki/Getting-Started#ports)).
 
-A stack whose address is public (an `https` public URL or a cookie domain) must set its
-own secrets in its `.env` (see each `.env.example`); `start` refuses it while it still
-uses a localhost default.
+To sign in with Google, from other devices, or through a tunnel, copy each
+repository's `.env.example` to `.env` and set your own values (see
+[Single sign-on](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#single-sign-on)). `luna.sh start` refuses any stack that has a public
+(https) address while it still uses a localhost default.
 
 ```sh
 ./luna.sh start                    # Sentia + every app cloned beside it, Unia last
@@ -123,10 +124,35 @@ containers run your local source. Those builds are tagged `:dev`, so local code 
 takes a release's name; `LUNA_IMAGE_TAG=dev ./luna.sh start --no-pull` starts them again
 without rebuilding.
 
-Once a stack is up, `start` deletes the images its new ones replaced: the older releases
-of Luna's own images (v1.3.1 once v1.3.2 runs) and the untagged leftovers of every image
-it uses, including Ollama's. `:dev` builds and any other tags stay, and an image a
-container still uses is kept. `--no-pull` deletes nothing.
+Once a stack is up, `start` deletes the images its new ones replaced: the untagged
+leftovers of every image it uses, including Ollama's, and Luna's own images other than the
+release it runs (older releases, `:dev` builds and `:latest`). So a plain `start` after
+working with `--build` moves every container back to the releases and frees the `:dev`
+builds; the next `--build` builds them again. `start --build` keeps the releases, an image a
+container still uses is kept, and `--no-pull` deletes nothing.
+
+The whole ecosystem, started with `./luna.sh start`, downloads these images. Each
+`docker-compose.yaml` names the release (Fiora, still early, uses `latest`). Sizes are on
+disk; images share their Python and CUDA layers, so all of them together take about 58 GB,
+not the sum.
+
+| Stack | Image | Size | What it is |
+| --- | --- | --- | --- |
+| Sentia | `luna-sentia-postgres` | 0.4 GB | PostgreSQL 17 with pgvector: every app's database; also runs `postgres-init` |
+| Sentia | `luna-sentia-auth` | 0.3 GB | Single sign-on for every app |
+| Sentia | `luna-sentia-monitor` | 0.3 GB | Model monitor: Ollama's queue, its page and the owner's MCP server |
+| Sentia | `luna-sentia-imagegen` | 9.3 GB | diffusers with PyTorch for CUDA: the image model's runtime |
+| Sentia | `ollama/ollama` | 8.5 GB | Every language model (chat, vision, embeddings); also runs `ollama-pull` |
+| Sentia | `adminer` | 0.2 GB | The database page |
+| Visia, Lexia, Vibia | `luna-<app>-mcp` | 12–13 GB each | MCP server and jobs, with PyTorch for CUDA (SigLIP, Docling, CLAP) |
+| Vita, Lumia, Fiora | `luna-<app>-mcp` | 0.3–0.5 GB each | MCP server and jobs |
+| Every app but Socia | `luna-<app>-ui` | 0.25–0.3 GB each | The app's page |
+| Socia | `luna-socia-ui` | 3.7 GB | Socia's page, with the runtime of her voice (Whisper, Kokoro) and face models, and CUDA 12 for them |
+
+The models themselves are not in any image: Ollama's models (about 16 GB) and the image
+model (31 GB downloaded, 13.4 GB kept once quantized) download into volumes the first time Sentia starts, and Socia's voice and face models
+the first time they are used. `--build` also downloads the base images `python:3.12-slim`
+and `node:22-slim`.
 
 Each image is built and its tests run in GitHub Actions before anything is published, by
 the steps in `.github/workflows/service-images.yml`, which every repository's `images.yml`
@@ -146,15 +172,14 @@ containers keep running. Sentia itself has no source to watch. If an app does no
 start, it is named and the apps that did start are still watched.
 
 `stop` runs `docker compose down`, which removes containers but keeps every
-volume and its data. Set `LUNA_APPS` to change the default app list, for
+volume and its data. Set `LUNA_APPS` to start a fixed list instead of every app found, for
 example `LUNA_APPS="visia vita" ../luna.sh start`. The script expects each app
 in a folder named `Luna_<App>` beside it and beside `Luna_Sentia`; a folder such as
 `Luna_Socia-dev`, a second copy or worktree, is not started.
 
 ## Start Sentia only
 
-On one machine the defaults work as they are; for a tunnel, copy `.env.example` to `.env` and set the database passwords (see
-[Shared PostgreSQL](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#shared-postgresql)), then start Sentia and wait for it:
+No `.env` is needed (see [Shared PostgreSQL](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#shared-postgresql) for the passwords' defaults). Start Sentia and wait for it:
 
 ```sh
 docker compose up -d --wait postgres ollama adminer
@@ -167,14 +192,14 @@ docker compose up -d --build --wait auth
 Start an app only once Sentia reports healthy:
 
 ```sh
-docker compose ps        # postgres, ollama, auth: "Up ... (healthy)"; adminer: "Up"
+docker compose ps        # postgres, ollama, auth, monitor: "Up ... (healthy)"; adminer: "Up"
 ```
 
 - `postgres (healthy)`: the server accepts connections (`pg_isready`).
 - `ollama (healthy)`: the model server answers (`ollama list`).
 - `auth (healthy)`: the sign-on service answers <http://127.0.0.1:19001/health>.
-- `monitor (healthy)`: the model monitor answers <http://127.0.0.1:19003/health>.
-  If auth is not healthy, `luna.sh` prints its last log lines and starts no app.
+- `monitor (healthy)`: the model monitor answers <http://127.0.0.1:19003/health>. The
+  apps reach Ollama through it, so while it is down their model calls fail.
 - `postgres-init` printed `Ready: luna<app>` for every app with a password set.
 
 If `postgres` is not healthy, check `docker compose logs postgres`; an app
@@ -230,3 +255,4 @@ onwards, and the apps' pages 18500 onwards, each in alphabetical order.
 | 42069 | Unia UI (home page) | `example.com` |
 
 Luna Vibia's speaker helper runs on the WSL host itself, on 18007, and is not routed.
+

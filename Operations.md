@@ -19,6 +19,7 @@ published to the host. Sign in with System `PostgreSQL`, Server
 | Luna Lexia | `lunalexia` | `POSTGRES_PASSWORD` (`lunalexia-dev`) |
 | Luna Vibia | `lunavibia` | `POSTGRES_PASSWORD` (`lunavibia-dev`) |
 
+The model monitor's database is `lunamonitor`, with `LUNAMONITOR_DB_PASSWORD`.
 Username `sentia` with `SENTIA_POSTGRES_PASSWORD` sees every database.
 
 ## Operations
@@ -27,8 +28,9 @@ Username `sentia` with `SENTIA_POSTGRES_PASSWORD` sees every database.
   order). `docker compose down` stops PostgreSQL and Ollama but keeps their
   volumes; the network is removed only when no Luna app is still attached.
 - **Privacy:** PostgreSQL and Ollama have no host port; only containers on
-  `luna_sentia_network` can reach them. Adminer and the sign-on service listen
-  only on localhost; publish the sign-on service through your tunnel.
+  `luna_sentia_network` can reach them. Adminer, the sign-on service, and the model
+  monitor's page listen only on localhost; publish the sign-on service and the
+  monitor through your tunnel.
 - **Adding an app:** add it to the loop in `postgres/init-databases.sh` and its
   `LUNA<APP>_DB_PASSWORD` to `.env`, `.env.example`, and the `postgres-init`
   service, run `postgres-init`, then join the external network in the app's
