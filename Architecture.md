@@ -457,7 +457,7 @@ page and from each Hidden tab.
   thumbnails, and it never lets the browser cache them.
 - **Deleting someone** removes their PIN with their account.
 
-**Starter images and tracks:** Luna Visia and Luna Vibia can give everyone the images and tracks the owner chooses, as their own copy; see Visia's and Vibia's [Starter library](https://github.com/pranjallk1995/Luna_Visia#starter-library) ([Vibia's](https://github.com/pranjallk1995/Luna_Vibia#starter-library)).
+**Starter images and tracks:** Luna Visia and Luna Vibia can give everyone the images and tracks the owner chooses, as their own copy; see Visia's and Vibia's [Starter library](https://github.com/pranjallk1995/Luna_Visia/wiki/Architecture#starter-library) ([Vibia's](https://github.com/pranjallk1995/Luna_Vibia/wiki/Architecture#starter-library)).
 
 ### Connecting an MCP client
 
