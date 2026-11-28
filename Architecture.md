@@ -205,7 +205,7 @@ All the references of one picture share two pictures' worth of pixels (2 × 1024
 becomes tokens for the text encoder and latents beside the picture's, so five at full size read
 in 12 GB and spilled out of the card (more than 10 minutes a picture), while five sharing them
 draw in 80 s. The picture's own size stays as asked. While a picture is made, `/status` and the
-monitor's Models card show how much of the GPU the running pass holds.
+monitor's **What is on the GPU** card show how much of the GPU the running pass holds.
 
 The weights are not in the image. On its first start, `app/weights.py` downloads Qwen's
 release (31 GB, at a pinned revision) into `luna_sentia_imagegen`, quantizes the text encoder
@@ -216,12 +216,11 @@ pictures with a 503 saying so. An 8-bit text encoder follows the scene a little 
 ## Model monitor
 
 <p align="center">
-  <img src="https://github.com/pranjallk1995/Luna_Sentia/raw/main/assets/luna-sentia-monitor.webp" alt="The model monitor while Luna Lexia reads a document: one request in flight, the GPU's power, Lexia's calls on the timeline split into loading, reading input and writing output, and the Models card with qwen3-vl:8b-instruct, the apps that called it, and Luna Socia's voice and memory models with their measured VRAM" width="900">
+  <img src="https://github.com/pranjallk1995/Luna_Sentia/raw/main/assets/luna-sentia-monitor.webp" alt="The model monitor's Live tab: GPU, VRAM, requests and power with sparklines; a bar of the GPU's memory split into Ollama's models, Socia's voice models and everything else, with a card for each and the models not loaded grouped by where they run; app chips; model-check calls in their lane, split into reading input and writing output; recent calls one line each; and the vLLM verdict beside them" width="900">
 </p>
 
-<p align="center"><em>The monitor while Luna Lexia reads a document: its calls on the timeline, split into
-reading input and writing output, and the Models card with every model loaded now, who calls
-it, and its VRAM.</em></p>
+<p align="center"><em>The Live tab during a few model checks: what is on the GPU, the checks' calls in their lane,
+each one a line in Recent calls, and the verdict beside them.</em></p>
 
 Every app still calls `http://luna-sentia-ollama:11434`. That name belongs to the
 monitor, which passes each request to Ollama at `luna-sentia-ollama-engine`
@@ -229,27 +228,32 @@ unchanged and times it on the way back. It never stores prompts, images, or
 replies, only their sizes, token counts, and timings. Its page shows, live and over
 stored history:
 
-- **Each model call**, split into waiting (queued behind other requests, as Ollama runs
-  Qwen3-VL one at a time), loading, reading the input, and writing the output, with
-  token counts and speeds, on a timeline with one row per app.
-- **The GPU**: utilisation, memory bandwidth, VRAM (all of it, and the share Ollama's
-  models hold), power, temperature, and clocks, every second. Under WSL the driver
-  cannot split VRAM by process, so the total includes Visia's SigLIP, Lexia's Docling,
-  Vibia's CLAP, and Windows.
-- **Requests in flight and waiting.**
-- **A filter by app and model**, above Live and History: pick apps, models, or both, and the
-  call timeline, recent calls, the verdict, the table by app and model, the model loads and
-  the Models card show only theirs (History asks the database for just those). The GPU charts
-  stay whole, as every app shares the card. The choice is kept in the browser.
-- **Every model**: those loaded now in one table, Ollama's, the image model's (while it makes
-  a picture) and the apps' own, with their VRAM, what they are for and when they unload. Then
-  **Models by app**, one row each: the Ollama models it is set up for (the [Models](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#models)
-  table, which a test keeps the page in step with) with its calls to each from `model_calls`,
-  and the models it runs itself, a dot marking those loaded now; models it called but is not
-  set up for, such as old ones, fold into one line. Last, the models not loaded now, a name
-  and size each, colored as in the ecosystem diagram: Ollama's, the image model's files, and the
-  apps' own. Visia, Lexia and Vibia report a model's VRAM only while it is loaded, so theirs
-  show the size the monitor last saw, or none until they first load after a restart.
+- **Now**: GPU utilisation (with memory bandwidth and SM clock), VRAM (with the share
+  Ollama's models hold), requests in flight and waiting, and power (with temperature and
+  fan), each with a sparkline of the chosen window (1, 5 or 10 minutes). Under WSL the
+  driver cannot split VRAM by process, so the total includes Visia's SigLIP, Lexia's
+  Docling, Vibia's CLAP, and Windows.
+- **What is on the GPU**: one bar of the card's memory, split into Ollama's loaded models,
+  the image model while it makes a picture, each app's own models (Socia's measured one by
+  one, the others as their process's share), and everything else. A card for each says who
+  uses it, its VRAM, and whether it stays loaded or when it unloads; click one to pick it out.
+  Below, the models not loaded now, one row per place they run (Ollama, the image model,
+  each app) with their size. Visia, Lexia and Vibia report a model's VRAM only while it is
+  loaded, so theirs show the size the monitor last saw, or none until they first load after
+  a restart.
+- **Calls, app by app**: one lane per app, each call split into waiting (queued behind
+  other requests, as Ollama runs Qwen3-VL one at a time), loading, reading the input, and
+  writing the output. **Recent calls** are one line each with the same split; click one
+  (or its bar in a lane) for its tokens, speeds, images and context.
+- **Apps to show**: chips above the calls, one per app with its calls, pick some and the
+  lanes, recent calls, the verdict and History show only theirs (History asks the database
+  for just those). The GPU stays whole, as every app shares the card. The choice is kept in
+  the browser.
+- **History** over 1 hour to 30 days: totals (calls, problems, GPU busy time, the typical
+  and slowest 5% of calls, output speed, peak VRAM), **when the GPU was busy and for whom**
+  (24 bars split by app, with VRAM over them), **each app's calls** (typical and slowest
+  on one scale, per app and model), the verdict, Ollama's model loads and unloads, and the
+  disk each app takes (its database and volumes, the same report as `get_storage`).
 - **Models outside Ollama**, which four apps run themselves: on the same GPU, Visia's
   SigLIP 2 (image and text embeddings), Lexia's Docling (layout, table-structure, and
   OCR models that read each document), and Vibia's CLAP (which hears each track); on the
@@ -260,9 +264,10 @@ stored history:
   and where, its calls and busy time since the app started, and the GPU memory it holds:
   the app's process as torch reports it, or, for Socia's ONNX and CTranslate2 models, each
   model's own share, measured as it loads.
-- **Signals for a batching server such as vLLM**: how often requests overlap, how much
-  of their time is spent waiting, and how much VRAM stays free. The page's Guide
-  explains each number.
+- **Signals for a batching server such as vLLM**, beside the calls: how often requests
+  overlap, how much of their time is spent waiting, and how much VRAM stays free, with a
+  meter leaning to whichever side more of them point to. The page's Guide explains each
+  number.
 
 The data goes into its own `lunamonitor` database: `gpu_samples` (five-second
 averages and peaks, kept `MONITOR_SAMPLE_DAYS`, 30 by default), `model_calls` (kept
