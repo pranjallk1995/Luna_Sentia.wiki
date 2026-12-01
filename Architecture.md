@@ -27,12 +27,14 @@ play music, dim the lights or find a photo from the chat.
 | Database setup | `postgres-init` (one-shot) | Creates each app's role and database and syncs role passwords, then exits |
 | Accounts and sign-on | Starlette (`luna-sentia-auth`) | One Google sign-in for every app, the list of people, and sign-in for MCP connectors; host port 19001 |
 | Model server | Ollama (`luna-sentia-ollama-engine`) | Serves local models to every Luna app; never published on a host port |
-| Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19003, and the owner's MCP server (GPU and model calls) on 18003 |
+| Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19002, and the owner's MCP server (GPU and model calls) on 18003 |
 | Model pull | Ollama CLI (one-shot) | Pulls every model in `SENTIA_MODELS` at startup, then exits |
 | Image model | diffusers + Qwen-Image 2.1 Turbo (`luna-sentia-imagegen`) | Makes pictures for the apps (Luna Socia), one at a time; takes the GPU from Ollama for each and gives it back; no host port |
 | Database UI | Adminer | Browses every app's database, on localhost port 19000 |
+| Code quality | SonarQube (`luna-sentia-sonarqube`) and `sonar-scanner` | Every app's bugs, vulnerabilities, smells, duplication and test coverage side by side, on localhost port 19003; scanned nightly and with `./luna.sh sonar`; data in the `lunasonar` database |
+| Proxy | Caddy (`luna-sentia-proxy`) | Holds the localhost ports of the apps on Docker Swarm: each page goes to its master copy, and to its backup only while the master is down or being replaced |
 | Storage | `luna_sentia_postgres_data`, `luna_sentia_ollama_data`, `luna_sentia_imagegen` volumes | Every app's data and the downloaded models, kept across restarts |
-| Network | `luna_sentia_network` | Shared private network every Luna app joins as an external network |
+| Network | `luna_sentia_network` | Shared private network every Luna app joins as an external network: an attachable overlay, so Compose containers and Swarm services find each other by name |
 
 ```text
 Luna Visia / Vita / Lumia / Fiora / Lexia / Vibia
@@ -279,7 +281,7 @@ the limit off). A year of normal use takes well under 1 GB.
 The page is for the owner only and signs in through Sentia, so like the apps it must
 be reached at an address under `SENTIA_AUTH_COOKIE_DOMAIN`. Route
 `SENTIA_MONITOR_PUBLIC_URL` (such as `https://monitor.example.com`) to
-`http://localhost:19003` in your tunnel. An app can name itself in an `X-Luna-App`
+`http://localhost:19002` in your tunnel. An app can name itself in an `X-Luna-App`
 header; otherwise the monitor names it from its container.
 The page names its stylesheet and script by their contents, so an update shows at once,
 without a hard refresh, even through Cloudflare's cache.

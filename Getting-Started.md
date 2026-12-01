@@ -198,7 +198,7 @@ docker compose ps        # postgres, ollama, auth, monitor: "Up ... (healthy)"; 
 - `postgres (healthy)`: the server accepts connections (`pg_isready`).
 - `ollama (healthy)`: the model server answers (`ollama list`).
 - `auth (healthy)`: the sign-on service answers <http://127.0.0.1:19001/health>.
-- `monitor (healthy)`: the model monitor answers <http://127.0.0.1:19003/health>. The
+- `monitor (healthy)`: the model monitor answers <http://127.0.0.1:19002/health>. The
   apps reach Ollama through it, so while it is down their model calls fail.
 - `postgres-init` printed `Ready: luna<app>` for every app with a password set.
 
@@ -231,13 +231,16 @@ nvidia-smi
 
 Every port is published on `127.0.0.1` only; a tunnel routes a public hostname to it.
 Sentia's services take 19000 onwards, the MCP servers (Sentia's among the apps') 18000
-onwards, and the apps' pages 18500 onwards, each in alphabetical order.
+onwards, and the apps' pages 18500 onwards, each in alphabetical order. The ports of apps on Docker Swarm
+belong to Sentia's proxy, which passes them on (see [Operations](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations#docker-swarm-updates-without-downtime));
+the addresses stay the same.
 
 | Host port | Service | Typical tunnel hostname |
 | --- | --- | --- |
 | 19000 | Sentia: Adminer | (localhost only) |
 | 19001 | Sentia: auth (sign-on) | `auth.example.com` |
-| 19003 | Sentia: model monitor page | `monitor.example.com` |
+| 19002 | Sentia: model monitor page | `monitor.example.com` |
+| 19003 | Sentia: SonarQube (every app's code quality) | `sonarqube.example.com` (sign-in required) |
 | 18000 | Fiora MCP | `fiora-mcp.example.com` |
 | 18001 | Lexia MCP | `lexia-mcp.example.com` |
 | 18002 | Lumia MCP | `lumia-mcp.example.com` |
