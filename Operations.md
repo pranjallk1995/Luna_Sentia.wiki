@@ -58,6 +58,19 @@ hotspots, smells, duplication and test coverage, each against its quality gate. 
   localhost default, and uses a token it revokes when done.
 - Its data is in the `lunasonar` database (`LUNASONAR_DB_PASSWORD`). Behind a tunnel, set its public address in
   Luna Unia's `LUNASENTIA_SONAR_URL`, so Sentia's card links to it; SonarQube asks everyone to sign in.
+- **In CI:** every push to `main` in any Luna repository runs its `.github/workflows/sonar-scan.yml`, which
+  calls Sentia's shared [`sonar.yml`](https://github.com/pranjallk1995/Luna_Sentia/blob/main/.github/workflows/sonar.yml).
+  It checks the app out beside Sentia, waits until the images `docker-compose.yaml` names are published, runs
+  `sonar/coverage.sh`, and sends the analysis with `scan.sh`'s settings (same `luna-<app>` project, same
+  exclusions), so CI and the nightly scan share one history. A send that times out (several apps at once,
+  through the tunnel) is tried again, up to three times. Run it by hand from a repository's **Actions** tab.
+- **CI's secrets,** in each repository: `SONAR_HOST_URL` (SonarQube's public address) and `SONAR_TOKEN`, an
+  analysis-only token named `github-actions`, made with the admin password and never printed.
+- **Findings that are by design** are marked in SonarQube with the reason, not changed in code: the
+  `${...:-<app>-dev}` database passwords (fresh-clone localhost defaults, which `.env` replaces), plain HTTP
+  between containers on Luna's private network, servers binding all interfaces inside their container, and
+  non-security random numbers. Images still run as root, since their data volumes are root-owned; moving them to
+  a non-root user needs a volume migration.
 
 ## Operations
 
