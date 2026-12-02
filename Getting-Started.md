@@ -41,7 +41,7 @@ Sentia first when an app's release notes ask for a newer one. The latest release
 
 | App | Latest release |
 | --- | --- |
-| [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) | [v2.1.2](https://github.com/pranjallk1995/Luna_Sentia/releases/tag/v2.1.2) |
+| [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) | [v2.1.3](https://github.com/pranjallk1995/Luna_Sentia/releases/tag/v2.1.3) |
 | [Luna Fiora](https://github.com/pranjallk1995/Luna_Fiora) | Early access: no releases yet, `latest` images from `main` |
 | [Luna Lexia](https://github.com/pranjallk1995/Luna_Lexia) | [v2.5.2](https://github.com/pranjallk1995/Luna_Lexia/releases/tag/v2.5.2) |
 | [Luna Lumia](https://github.com/pranjallk1995/Luna_Lumia) | [v3.3.4](https://github.com/pranjallk1995/Luna_Lumia/releases/tag/v3.3.4) |
