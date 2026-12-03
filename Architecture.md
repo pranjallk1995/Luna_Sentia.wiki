@@ -16,8 +16,10 @@ for Lumia, and cover art for Vibia. The rose line is lab reports: Vita reads the
 with their results and PDFs, for its Health reports page. Grey dashed lines are planned: links into Fiora (tax
 details from Lexia, transaction image and icon URLs from Visia). Luna Unia is the one home
 for the other apps, on port 42069: it checks which Luna stacks are running and opens each
-one with the shared sign-in. The purple line is the mood and beats of the track Vibia
-plays, which Lumia's lights follow. The green line is Socia using every app's MCP tools,
+one with the shared sign-in. Luna Eurekia keeps
+chapters of AI conversations: a LangGraph workflow asks the assistant for each part over MCP, and
+Sentia's embedding model makes them searchable by meaning. The purple line is the mood and beats of the track Vibia
+plays, which Lumia's lights follow. The green line is Socia using the other apps' MCP tools (Eurekia's not yet)
 and Sentia's, as the owner: it signs in to them with OAuth like any MCP client, so Luna can
 play music, dim the lights or find a photo from the chat.
 
@@ -37,9 +39,9 @@ play music, dim the lights or find a photo from the chat.
 | Network | `luna_sentia_network` | Shared private network every Luna app joins as an external network: an attachable overlay, so Compose containers and Swarm services find each other by name |
 
 ```text
-Luna Visia / Vita / Lumia / Fiora / Lexia / Vibia
+Luna Visia / Vita / Lumia / Fiora / Lexia / Vibia / Eurekia
         -> luna_sentia_network
-        -> luna-sentia-db:5432 (PostgreSQL: lunavisia, lunavita, lunalumia, lunafiora, lunalexia, lunavibia)
+        -> luna-sentia-db:5432 (PostgreSQL: lunavisia, lunavita, lunalumia, lunafiora, lunalexia, lunavibia, lunaeurekia)
         -> luna-sentia-ollama:11434 (model monitor) -> luna-sentia-ollama-engine:11434 (Ollama)
         -> luna-sentia-auth:8000 (who is signed in)
 ```
@@ -54,7 +56,7 @@ collide.
 | --- | --- | --- | --- |
 | `huihui_ai/qwen3-vl-abliterated:8b-instruct` (Qwen3-VL 8B, uncensored) | Ollama, at 16k context for every app; in Socia's chat model's place while Luna looks at a photo | Lexia (`DOCUMENT_MODEL`), Visia (`VISION_MODEL`), Vibia (`CAPTION_MODEL`), Fiora (`OLLAMA_MODEL`), Socia's photo replies (`LUNASOCIA_VISION_MODEL`) | `model_checks/check_model.py`, then Lexia's, Visia's and Vibia's `model_evaluations/` and Socia's cat game |
 | `huihui_ai/qwen3-abliterated:8b` (Qwen3 8B, uncensored) | Ollama, resident at `SENTIA_RESIDENT_CONTEXT` | Socia's chat (`LUNASOCIA_CHAT_MODEL`) | `model_checks/check_model.py --context 8192`, then Socia's `model_evaluations/` |
-| `qwen3-embedding:0.6b` (Qwen3-Embedding 0.6B) | Ollama, resident beside Socia's chat model (1 GB, at 4k) | Lexia's semantic search (`EMBEDDING_MODEL`); what Socia remembers by herself, and the lines of her memory a message is about (`LUNASOCIA_EMBED_MODEL`) | Re-embed with Lexia's `reindex_semantic_search`; train Socia's neurons again (her notebook 03, Part B) |
+| `qwen3-embedding:0.6b` (Qwen3-Embedding 0.6B) | Ollama, resident beside Socia's chat model (1 GB, at 4k) | Lexia's semantic search and Eurekia's search (`EMBEDDING_MODEL` in each); what Socia remembers by herself, and the lines of her memory a message is about (`LUNASOCIA_EMBED_MODEL`) | Re-embed with Lexia's `reindex_semantic_search`; train Socia's neurons again (her notebook 03, Part B) |
 | Qwen-Image 2.1 Turbo (4-bit text encoder, int8 diffusion model) | Sentia's imagegen (diffusers), GPU, one picture at a time | Socia's pictures of Luna | A few pictures by hand |
 | SigLIP 2 (`google/siglip2-base-patch16-224`) | Visia itself, GPU only | Visia's meaning search | Pinned in Visia's image; `backfill_metadata` re-embeds |
 | CLAP (`laion/clap-htsat-unfused`) | Vibia itself, GPU or CPU | Vibia's listening and search | Pinned in Vibia's image; every track is heard again |
@@ -73,7 +75,7 @@ SENTIA_MODELS=qwen3-embedding:0.6b huihui_ai/qwen3-abliterated:8b huihui_ai/qwen
 
 Restart with `docker compose up -d` to pull the new models. Each app then
 selects which served model it uses in its own `.env` (`VISION_MODEL` in Visia,
-`OLLAMA_MODEL` in Fiora, `DOCUMENT_MODEL` and `EMBEDDING_MODEL` in Lexia, `CAPTION_MODEL` in Vibia).
+`OLLAMA_MODEL` in Fiora, `DOCUMENT_MODEL` and `EMBEDDING_MODEL` in Lexia, `CAPTION_MODEL` in Vibia, `EMBEDDING_MODEL` in Eurekia).
 The default list includes `qwen3-embedding:0.6b` (about 640 MB), the embedding
 model behind Lexia's semantic search and what Socia remembers by herself. A model an app asks for that is not listed here fails
 when that app first calls it. Two embedding models are not served here, and each is baked into
@@ -311,7 +313,7 @@ restart the monitor, and add `<SENTIA_MCP_PUBLIC_URL>/mcp` as a custom connector
 
 One PostgreSQL 17 server, `luna-sentia-db`, holds every app's data. Each app
 gets its own login role and database of the same name (`lunavisia`, `lunavita`,
-`lunalumia`, `lunafiora`, `lunalexia`, `lunavibia`) and owns only that database, so apps
+`lunalumia`, `lunafiora`, `lunalexia`, `lunavibia`, `lunaeurekia`) and owns only that database, so apps
 cannot read each other's data. Each app creates and upgrades its own tables
 when it starts.
 
@@ -328,7 +330,7 @@ or changes data, so it is safe to run on every start. Set in `.env`:
 | Variable | Purpose |
 | --- | --- |
 | `SENTIA_POSTGRES_PASSWORD` | The `sentia` superuser; used only by `postgres-init` and for maintenance |
-| `LUNAVISIA_DB_PASSWORD`, `LUNAVITA_DB_PASSWORD`, `LUNALUMIA_DB_PASSWORD`, `LUNAFIORA_DB_PASSWORD`, `LUNALEXIA_DB_PASSWORD`, `LUNAVIBIA_DB_PASSWORD` | Each app's role password; **must equal `POSTGRES_PASSWORD` in that app's `.env`** |
+| `LUNAVISIA_DB_PASSWORD`, `LUNAVITA_DB_PASSWORD`, `LUNALUMIA_DB_PASSWORD`, `LUNAFIORA_DB_PASSWORD`, `LUNALEXIA_DB_PASSWORD`, `LUNAVIBIA_DB_PASSWORD`, `LUNAEUREKIA_DB_PASSWORD` | Each app's role password; **must equal `POSTGRES_PASSWORD` in that app's `.env`** |
 
 An app whose password is unset is skipped. After changing a password in both
 places, run `docker compose run --rm postgres-init` and restart that app.

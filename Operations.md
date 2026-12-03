@@ -18,6 +18,7 @@ published to the host. Sign in with System `PostgreSQL`, Server
 | Luna Fiora | `lunafiora` | `POSTGRES_PASSWORD` (`lunafiora-dev`) |
 | Luna Lexia | `lunalexia` | `POSTGRES_PASSWORD` (`lunalexia-dev`) |
 | Luna Vibia | `lunavibia` | `POSTGRES_PASSWORD` (`lunavibia-dev`) |
+| Luna Eurekia | `lunaeurekia` | `POSTGRES_PASSWORD` (`lunaeurekia-dev`) |
 
 The model monitor's database is `lunamonitor`, with `LUNAMONITOR_DB_PASSWORD`, and SonarQube's `lunasonar`, with
 `LUNASONAR_DB_PASSWORD`.

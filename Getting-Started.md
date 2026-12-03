@@ -42,6 +42,7 @@ Sentia first when an app's release notes ask for a newer one. The latest release
 | App | Latest release |
 | --- | --- |
 | [Luna Sentia](https://github.com/pranjallk1995/Luna_Sentia) | [v2.1.3](https://github.com/pranjallk1995/Luna_Sentia/releases/tag/v2.1.3) |
+| [Luna Eurekia](https://github.com/pranjallk1995/Luna_Eurekia) | Early access: no releases or published images yet; start it with `--build` |
 | [Luna Fiora](https://github.com/pranjallk1995/Luna_Fiora) | Early access: no releases yet, `latest` images from `main` |
 | [Luna Lexia](https://github.com/pranjallk1995/Luna_Lexia) | [v2.5.2](https://github.com/pranjallk1995/Luna_Lexia/releases/tag/v2.5.2) |
 | [Luna Lumia](https://github.com/pranjallk1995/Luna_Lumia) | [v3.3.6](https://github.com/pranjallk1995/Luna_Lumia/releases/tag/v3.3.6) |
@@ -78,7 +79,7 @@ token and secret has a localhost default (`lunasentia-dev` for Sentia's own role
 `luna<app>-dev` for each app's), and without a Google client the sign-in page offers
 the owner a one-click **Continue as owner**, which works on localhost only. Each app
 then opens at `http://localhost:<port>`: Fiora 18500, Lexia 18501, Lumia 18502,
-Socia 18503, Vibia 18504, Visia 18505, Vita 18506, and Unia 42069 (see [Ports](https://github.com/pranjallk1995/Luna_Sentia/wiki/Getting-Started#ports)).
+Socia 18503, Vibia 18504, Visia 18505, Vita 18506, Eurekia 18508, and Unia 42069 (see [Ports](https://github.com/pranjallk1995/Luna_Sentia/wiki/Getting-Started#ports)).
 
 To sign in with Google, from other devices, or through a tunnel, copy each
 repository's `.env.example` to `.env` and set your own values (see
@@ -231,7 +232,7 @@ nvidia-smi
 
 Every port is published on `127.0.0.1` only; a tunnel routes a public hostname to it.
 Sentia's services take 19000 onwards, the MCP servers (Sentia's among the apps') 18000
-onwards, and the apps' pages 18500 onwards, each in alphabetical order. The ports of apps on Docker Swarm
+onwards, and the apps' pages 18500 onwards, each in alphabetical order, except Eurekia, which came later. The ports of apps on Docker Swarm
 belong to Sentia's proxy, which passes them on (see [Operations](https://github.com/pranjallk1995/Luna_Sentia/wiki/Operations#docker-swarm-updates-without-downtime));
 the addresses stay the same.
 
@@ -248,6 +249,7 @@ the addresses stay the same.
 | 18004 | Vibia MCP | `vibia-mcp.example.com` |
 | 18005 | Visia MCP | `visia-mcp.example.com` |
 | 18006 | Vita MCP | `vita-mcp.example.com` |
+| 18008 | Eurekia MCP | `eurekia-mcp.example.com` |
 | 18500 | Fiora UI | `fiora.example.com` |
 | 18501 | Lexia UI | `lexia.example.com` |
 | 18502 | Lumia UI | `lumia.example.com` |
@@ -255,6 +257,7 @@ the addresses stay the same.
 | 18504 | Vibia UI | `vibia.example.com` |
 | 18505 | Visia UI | `visia.example.com` |
 | 18506 | Vita UI | `vita.example.com` |
+| 18508 | Eurekia UI | `eurekia.example.com` |
 | 42069 | Unia UI (home page) | `example.com` |
 
 Luna Vibia's speaker helper runs on the WSL host itself, on 18007, and is not routed.
