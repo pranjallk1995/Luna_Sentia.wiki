@@ -31,7 +31,7 @@ play music, dim the lights or find a photo from the chat.
 | Model server | Ollama (`luna-sentia-ollama-engine`) | Serves local models to every Luna app; never published on a host port |
 | Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19002, and the owner's MCP server (GPU and model calls) on 18003 |
 | Model pull | Ollama CLI (one-shot) | Pulls every model in `SENTIA_MODELS` at startup, then exits |
-| Image model | diffusers + Qwen-Image 2.1 Turbo (`luna-sentia-imagegen`) | Makes pictures for the apps (Luna Socia), one at a time; takes the GPU from Ollama for each and gives it back; no host port |
+| Image model | diffusers + Qwen-Image 2.1 Turbo (`luna-sentia-imagegen`) | Makes pictures for the apps (Socia, and Vita, Vibia, Visia and Eurekia when asked to draw), one at a time; takes the GPU from Ollama for each and gives it back; no host port |
 | Database UI | Adminer | Browses every app's database, on localhost port 19000 |
 | Code quality | SonarQube (`luna-sentia-sonarqube`) and `sonar-scanner` | Every app's bugs, vulnerabilities, smells, duplication and test coverage side by side, on localhost port 19003; scanned nightly and with `./luna.sh sonar`; data in the `lunasonar` database |
 | Proxy | Caddy (`luna-sentia-proxy`) | Holds the localhost ports of the apps on Docker Swarm: each page goes to its master copy, and to its backup only while the master is down or being replaced |
@@ -57,7 +57,7 @@ collide.
 | `huihui_ai/qwen3-vl-abliterated:8b-instruct` (Qwen3-VL 8B, uncensored) | Ollama, at 16k context for every app; in Socia's chat model's place while Luna looks at a photo | Lexia (`DOCUMENT_MODEL`), Visia (`VISION_MODEL`), Vibia (`CAPTION_MODEL`), Fiora (`OLLAMA_MODEL`), Socia's photo replies (`LUNASOCIA_VISION_MODEL`) | `model_checks/check_model.py`, then Lexia's, Visia's and Vibia's `model_evaluations/` and Socia's cat game |
 | `huihui_ai/qwen3-abliterated:8b` (Qwen3 8B, uncensored) | Ollama, resident at `SENTIA_RESIDENT_CONTEXT` | Socia's chat (`LUNASOCIA_CHAT_MODEL`) | `model_checks/check_model.py --context 8192`, then Socia's `model_evaluations/` |
 | `qwen3-embedding:0.6b` (Qwen3-Embedding 0.6B) | Ollama, resident beside Socia's chat model (1 GB, at 4k) | Lexia's semantic search and Eurekia's search (`EMBEDDING_MODEL` in each); what Socia remembers by herself, and the lines of her memory a message is about (`LUNASOCIA_EMBED_MODEL`) | Re-embed with Lexia's `reindex_semantic_search`; train Socia's neurons again (her notebook 03, Part B) |
-| Qwen-Image 2.1 Turbo (4-bit text encoder, int8 diffusion model) | Sentia's imagegen (diffusers), GPU, one picture at a time | Socia's pictures of Luna | A few pictures by hand |
+| Qwen-Image 2.1 Turbo (4-bit text encoder, int8 diffusion model) | Sentia's imagegen (diffusers), GPU, one picture at a time | Socia's pictures of Luna; pictures drawn on request in Vita (food), Vibia (covers), Visia (new images) and Eurekia (entries) | A few pictures by hand |
 | SigLIP 2 (`google/siglip2-base-patch16-224`) | Visia itself, GPU only | Visia's meaning search | Pinned in Visia's image; `backfill_metadata` re-embeds |
 | CLAP (`laion/clap-htsat-unfused`) | Vibia itself, GPU or CPU | Vibia's listening and search | Pinned in Vibia's image; every track is heard again |
 | Docling (layout, tables, OCR) | Lexia itself, GPU or CPU | Lexia's page reading | Pinned in Lexia's image |
@@ -178,13 +178,14 @@ few by hand after a change.
 
 ## Image model
 
-`imagegen` makes pictures for the apps, today Luna Socia: Qwen-Image 2.1 Turbo with
+`imagegen` makes pictures for the apps: Luna Socia's pictures of Luna, and what Vita, Vibia, Visia and Eurekia
+are asked to draw. Qwen-Image 2.1 Turbo with
 [diffusers](https://github.com/huggingface/diffusers), 8 steps, one picture at a time. It has
-no host port; Socia calls it on the private network:
+no host port; the apps call it on the private network:
 
 | Request | What it does |
 | --- | --- |
-| `POST /pictures` | Queues a picture: `{"prompt", "references": [base64], "resolution"?, "seed"?}`, up to 16 references; answers `202 {"id"}` |
+| `POST /pictures` | Queues a picture: `{"prompt", "references": [base64], "resolution"?, "aspect"?, "seed"?}`, up to 16 references; answers `202 {"id"}`. A picture without references is about resolution × resolution pixels in the shape `aspect` (width / height, 0.25 to 4); with references it takes the last one's shape |
 | `GET /pictures/{id}` | `queued`, `reading`, `drawing`, `done`, `failed` or `cancelled` |
 | `GET /pictures/{id}/image` | The PNG once done, given once |
 | `DELETE /pictures/{id}` | Takes it out of the queue, or stops it |
@@ -210,6 +211,11 @@ becomes tokens for the text encoder and latents beside the picture's, so five at
 in 12 GB and spilled out of the card (more than 10 minutes a picture), while five sharing them
 draw in 80 s. The picture's own size stays as asked. While a picture is made, `/status` and the
 monitor's **What is on the GPU** card show how much of the GPU the running pass holds.
+
+The apps draw through `common/local_images.py`, which `common/sync.sh` copies into each
+(`mcp/app/integrations/local_images.py`): it queues the picture, waits in the background, and
+stores it in Luna Visia as the person who asked. An app's `SENTIA_IMAGEGEN_URL` (default
+`http://luna-sentia-imagegen:8000`) points at it; blank turns drawing off in that app.
 
 The weights are not in the image. On its first start, `app/weights.py` downloads Qwen's
 release (31 GB, at a pinned revision) into `luna_sentia_imagegen`, quantizes the text encoder
