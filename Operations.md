@@ -53,6 +53,8 @@ hotspots, smells, duplication and test coverage, each against its quality gate. 
 
 - `sonar-scanner` scans every `Luna_<App>` folder (read-only) each night at `SONAR_SCAN_AT`, in the machine's
   time (UTC under WSL). Git stays on, so files git ignores (notebooks, results, `.env`) are never read.
+  Folders with a dot in their name, such as a wiki clone (`Luna_Eurekia.wiki`), are skipped: clone wikis
+  somewhere else, not beside the apps.
 - `./luna.sh sonar [APP...]` scans now, after running each service's tests under coverage.py in its own image
   (`sonar/coverage.sh`); the nightly scan reuses those coverage reports. Coverage is Python only.
 - Each scan sets SonarQube's admin password to `LUNASENTIA_SONAR_PASSWORD` if it is still `admin/admin` or the

@@ -253,16 +253,17 @@ stored history:
   a restart.
 - **Calls, app by app**: one lane per app, each call split into waiting (queued behind
   other requests, as Ollama runs Qwen3-VL one at a time), loading, reading the input, and
-  writing the output. **Recent calls** are one line each with the same split; click one
-  (or its bar in a lane) for its tokens, speeds, images and context.
+  writing the output. **Recent calls** are one line each with the same split, its phases as
+  separate blocks so a short wait or output still shows; click one (or its bar in a lane) for
+  its tokens, speeds, images and context.
 - **Apps to show**: chips above the calls, one per app with its calls, pick some and the
-  lanes, recent calls, the verdict and History show only theirs (History asks the database
+  lanes, recent calls and History show only theirs (History asks the database
   for just those). The GPU stays whole, as every app shares the card. The choice is kept in
   the browser.
 - **History** over 1 hour to 30 days: totals (calls, problems, GPU busy time, the typical
   and slowest 5% of calls, output speed, peak VRAM), **when the GPU was busy and for whom**
   (24 bars split by app, with VRAM over them), **each app's calls** (typical and slowest
-  on one scale, per app and model), the verdict, Ollama's model loads and unloads, and the
+  on one scale, per app and model), Ollama's model loads and unloads, and the
   disk each app takes (its database and volumes, the same report as `get_storage`).
 - **Models outside Ollama**, which four apps run themselves: on the same GPU, Visia's
   SigLIP 2 (image and text embeddings), Lexia's Docling (layout, table-structure, and
@@ -274,10 +275,9 @@ stored history:
   and where, its calls and busy time since the app started, and the GPU memory it holds:
   the app's process as torch reports it, or, for Socia's ONNX and CTranslate2 models, each
   model's own share, measured as it loads.
-- **Signals for a batching server such as vLLM**, beside the calls: how often requests
-  overlap, how much of their time is spent waiting, and how much VRAM stays free, with a
-  meter leaning to whichever side more of them point to. The page's Guide explains each
-  number.
+- **Signals for a batching server such as vLLM** (how often requests overlap, how much of
+  their time is spent waiting, and how much VRAM stays free) are no longer a panel on the
+  page (since 2.3.1); `get_model_usage` still reports them to an assistant.
 
 The data goes into its own `lunamonitor` database: `gpu_samples` (five-second
 averages and peaks, kept `MONITOR_SAMPLE_DAYS`, 30 by default), `model_calls` (kept
@@ -307,7 +307,7 @@ prompt or a reply. Times are UTC.
 | `get_gpu_status` | The GPU now: utilisation, VRAM (used, free, Ollama's share), temperature, power, clocks; last-minute averages and peaks; calls running and waiting; the models Ollama has loaded and when each unloads; the models Visia, Lexia, and Vibia run themselves; the resident model's state |
 | `get_gpu_history` | The stored samples over `hours` (up to 31 days) ending at `until`: a summary and about 360 points, with Ollama's model loads and unloads |
 | `list_model_calls` | Model calls, newest first, with their waiting, loading, reading, and writing times and token counts; filter by `app`, `model`, or `problems_only` |
-| `get_model_usage` | Totals per app and model (calls, p50 and p95 times, busy, waiting, and loading time, tokens per second) and the vLLM signals and verdict |
+| `get_model_usage` | Totals per app and model (calls, p50 and p95 times, busy, waiting, and loading time, tokens per second) and the signals for a batching server such as vLLM |
 | `get_storage` | The disk each app takes, largest first: its database (records, captions, tags, embeddings) and its Docker volumes (the images, documents, tracks and models themselves), with totals. Databases are measured when asked, volumes every 10 minutes from the host's volumes folder, mounted read-only (only sizes are read) |
 | `get_ui_link` | The monitor page's address |
 
