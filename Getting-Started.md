@@ -24,7 +24,7 @@ progress. Then open Unia at <http://localhost:42069>, or an app at its port in
 | Run your local code changes | `./Luna_Sentia/luna.sh start --build` |
 | Start those builds again without rebuilding | `LUNA_IMAGE_TAG=dev ./Luna_Sentia/luna.sh start --no-pull` |
 | Update to newer releases | `git pull` in each folder, then `start` again |
-| See or stop the containers | `./Luna_Sentia/luna.sh status`, `./Luna_Sentia/luna.sh stop` |
+| See versions (running, and the latest on GitHub) or stop the containers | `./Luna_Sentia/luna.sh status`, `./Luna_Sentia/luna.sh stop` |
 | See or stop one app | `./Luna_Sentia/luna.sh status lumia`, `./Luna_Sentia/luna.sh stop lumia` |
 | Sync source changes into the running apps | `./Luna_Sentia/luna.sh start --watch` |
 
@@ -92,7 +92,7 @@ repository's `.env.example` to `.env` and set your own values (see
 ./luna.sh start --build            # build images from the local source instead
 ./luna.sh start --no-pull          # use the images already on this machine
 ./luna.sh start --watch            # then run Compose Watch for every app
-./luna.sh status                   # containers of Sentia and every app
+./luna.sh status                   # each app's running version, its latest GitHub release, and its containers
 ./luna.sh status lumia             # Sentia's containers, then only Lumia's
 ./luna.sh stop                     # stop every app, then Sentia
 ./luna.sh stop vita                # stop one app; Sentia keeps running
