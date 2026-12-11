@@ -30,7 +30,15 @@ graph, `lunalexia` holds only what Lexia 2.x stored there.
 Neo4j Browser is at <http://127.0.0.1:19474> (the Graph link on Sentia's card in Luna Unia), bound to localhost
 through Sentia's proxy, which also carries the Bolt connection the Browser opens (`bolt://localhost:19687`). Sign
 in as `neo4j` with `SENTIA_GRAPH_PASSWORD`, or as an app's user (`lunalexia` with `LUNALEXIA_GRAPH_PASSWORD`).
-Neo4j Community has no roles, so either sees the whole graph; filter on `user` for one person's Lexia data. See
+Neo4j Community has no roles, so either sees the whole graph; filter on `user` for one person's Lexia data.
+
+**From other devices:** route a hostname under `SENTIA_AUTH_COOKIE_DOMAIN` (e.g. `neo4j.example.com`) to
+`127.0.0.1:19004` in your tunnel. That port is for the owner only: Sentia's proxy asks the sign-on service
+(`/gate/owner`) about every request, sends anyone signed out to Google sign-in and back, and refuses everyone but
+the owner. The Neo4j password is still asked for after that. The same address carries the Browser's Bolt
+connection over a WebSocket, so connect to `bolt+s://neo4j.example.com:443`, or open
+`https://neo4j.example.com/browser/?connectURL=bolt%2Bs%3A%2F%2Fneo4j.example.com%3A443`, which fills it in
+(set that as `LUNASENTIA_GRAPH_URL` in Luna Unia for its Graph link). See
 [Shared graph](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#shared-graph-neo4j).
 
 ## Docker Swarm: updates without downtime
