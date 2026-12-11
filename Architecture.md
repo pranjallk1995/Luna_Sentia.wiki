@@ -6,7 +6,8 @@
 
 Every Luna app but Luna Socia is a React UI plus a FastMCP service on Luna Sentia's
 `luna_sentia_network`; Socia, the owner's chat with Luna, is one service with no MCP
-server of its own. Each app's data lives in Sentia's PostgreSQL, people sign in through Sentia's
+server of its own. Each app's data lives in Sentia's PostgreSQL (Lexia's documents and their extracted details in
+Sentia's Neo4j graph), people sign in through Sentia's
 `auth`, and model calls go through Sentia's model monitor, which times each one, samples
 the GPU and keeps Socia's chat model resident, to its Ollama. Socia's pictures come from
 Sentia's image service (Qwen-Image 2.1 with diffusers), which takes turns with Ollama on the GPU. Visia's SigLIP 2, Vibia's CLAP
@@ -27,21 +28,25 @@ play music, dim the lights or find a photo from the chat.
 | --- | --- | --- |
 | Database | PostgreSQL 17 + pgvector (`luna-sentia-db`) | One server; each app has its own role and database, with the `vector` extension; never published on a host port |
 | Database setup | `postgres-init` (one-shot) | Creates each app's role and database and syncs role passwords, then exits |
+| Graph | Neo4j 5 Community (`luna-sentia-graph`) | Linked facts for the apps that keep them: Luna Lexia's documents, their extracted details and passage vectors; Neo4j Browser on localhost port 19474 (Bolt 19687), through the proxy |
+| Graph setup | `graph-init` (one-shot) | Creates each app's graph user and syncs its password, then exits |
 | Accounts and sign-on | Starlette (`luna-sentia-auth`) | One Google sign-in for every app, the list of people, and sign-in for MCP connectors; host port 19001 |
 | Model server | Ollama (`luna-sentia-ollama-engine`) | Serves local models to every Luna app; never published on a host port |
 | Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19002, and the owner's MCP server (GPU and model calls) on 18003 |
 | Model pull | Ollama CLI (one-shot) | Pulls every model in `SENTIA_MODELS` at startup, then exits |
 | Image model | diffusers + Qwen-Image 2.1 Turbo (`luna-sentia-imagegen`) | Makes pictures for the apps (Socia, and Vita, Vibia, Visia and Eurekia when asked to draw), one at a time; takes the GPU from Ollama for each and gives it back; no host port |
 | Database UI | Adminer | Browses every app's database, on localhost port 19000 |
+| Graph UI | Neo4j Browser (part of `luna-sentia-graph`) | Explores and queries the graph, on localhost port 19474 |
 | Code quality | SonarQube (`luna-sentia-sonarqube`) and `sonar-scanner` | Every app's bugs, vulnerabilities, smells, duplication and test coverage side by side, on localhost port 19003; scanned nightly and with `./luna.sh sonar`; data in the `lunasonar` database |
 | Proxy | Caddy (`luna-sentia-proxy`) | Holds the localhost ports of the apps on Docker Swarm: each page goes to its master copy, and to its backup only while the master is down or being replaced |
-| Storage | `luna_sentia_postgres_data`, `luna_sentia_ollama_data`, `luna_sentia_imagegen` volumes | Every app's data and the downloaded models, kept across restarts |
+| Storage | `luna_sentia_postgres_data`, `luna_sentia_graph_data`, `luna_sentia_ollama_data`, `luna_sentia_imagegen` volumes | Every app's data and the downloaded models, kept across restarts |
 | Network | `luna_sentia_network` | Shared private network every Luna app joins as an external network: an attachable overlay, so Compose containers and Swarm services find each other by name |
 
 ```text
 Luna Visia / Vita / Lumia / Fiora / Lexia / Vibia / Eurekia
         -> luna_sentia_network
         -> luna-sentia-db:5432 (PostgreSQL: lunavisia, lunavita, lunalumia, lunafiora, lunalexia, lunavibia, lunaeurekia)
+        -> luna-sentia-graph:7687 (Neo4j, Bolt: Lexia as the user lunalexia)
         -> luna-sentia-ollama:11434 (model monitor) -> luna-sentia-ollama-engine:11434 (Ollama)
         -> luna-sentia-auth:8000 (who is signed in)
 ```
@@ -350,6 +355,56 @@ docker compose exec -T postgres pg_restore -U sentia -d lunavita --clean --if-ex
 ```
 
 Open a SQL shell: `docker compose exec postgres psql -U sentia -d lunavita`.
+
+## Shared graph (Neo4j)
+
+One Neo4j 5 Community server, `luna-sentia-graph`, holds the apps' linked facts. Today that is Luna Lexia: every
+person's documents, their extracted details as nodes (every card transaction linked to its counterparty, every
+lab result to its test), their pages, and the passages semantic search embeds, with a vector index for them.
+
+Neo4j Community has **one database and no roles**, so it cannot keep apps apart the way PostgreSQL does. Each app
+signs in as its own user, which lets Sentia change one app's password without touching the others, but every user
+can read and write the whole graph. Each app keeps to its own nodes: Lexia puts the person's id on every node and
+names it in every query.
+
+`graph-init` (`graph/init-users.sh`, mounted into a one-shot `neo4j` container) creates any missing app user and
+resets its password from Sentia's `.env`, so it is safe to run on every start; `luna.sh start` runs it after
+`postgres-init`. Set in `.env`:
+
+| Variable | Purpose |
+| --- | --- |
+| `SENTIA_GRAPH_PASSWORD` | The `neo4j` admin; used by `graph-init` and for Neo4j Browser. Set when the graph is first created |
+| `LUNALEXIA_GRAPH_PASSWORD` | Lexia's user, `lunalexia`; **must equal `GRAPH_PASSWORD` in Lexia's `.env`** |
+
+The admin's password only takes effect when the graph is first created. To change it later, change it in Neo4j,
+then in `.env`:
+
+```sh
+docker compose exec graph cypher-shell -u neo4j -p '<old password>' -d system \
+    "ALTER CURRENT USER SET PASSWORD FROM '<old password>' TO '<new password>'"
+```
+
+After changing an app's password in both places, run `docker compose run --rm graph-init` and restart that app.
+
+**Neo4j Browser** is at <http://localhost:19474> (also the Graph link on Sentia's card in Luna Unia). Sign in as
+`neo4j` with `SENTIA_GRAPH_PASSWORD`, or as an app's user; the connect URL is `bolt://localhost:19687`. Sentia's
+proxy serves both ports: the Browser page, and the Bolt connection it opens from your browser over a WebSocket.
+To see one person's Lexia data, filter on `user`, for example
+`MATCH (d:Document {user: 'owner'}) RETURN d.title, d.doc_type ORDER BY d.document_date DESC`.
+
+Back up the graph (Community dumps only a stopped database):
+
+```sh
+docker compose stop graph
+docker run --rm -v luna_sentia_graph_data:/data -v "$PWD":/backups neo4j:5.26.35-community \
+    neo4j-admin database dump neo4j --to-path=/backups
+docker compose up -d --wait graph
+```
+
+**Upgrading from Lexia 3.0's own graph:** Lexia's pre-release builds ran their own Neo4j (`luna-lexia-graph`, volume
+`luna_lexia_graph_data`). To keep that graph, stop it and copy the volume before Sentia's graph first starts:
+`docker run --rm -v luna_lexia_graph_data:/from:ro -v luna_sentia_graph_data:/to alpine cp -a /from/. /to/`. Its
+`neo4j` user keeps the old password: change it as above, then run `graph-init`.
 
 ## Single sign-on
 

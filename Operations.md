@@ -22,7 +22,16 @@ published to the host. Sign in with System `PostgreSQL`, Server
 
 The model monitor's database is `lunamonitor`, with `LUNAMONITOR_DB_PASSWORD`, and SonarQube's `lunasonar`, with
 `LUNASONAR_DB_PASSWORD`.
-Username `sentia` with `SENTIA_POSTGRES_PASSWORD` sees every database.
+Username `sentia` with `SENTIA_POSTGRES_PASSWORD` sees every database. Since Lexia 3.0 keeps its data in the
+graph, `lunalexia` holds only what Lexia 2.x stored there.
+
+## Graph UI
+
+Neo4j Browser is at <http://127.0.0.1:19474> (the Graph link on Sentia's card in Luna Unia), bound to localhost
+through Sentia's proxy, which also carries the Bolt connection the Browser opens (`bolt://localhost:19687`). Sign
+in as `neo4j` with `SENTIA_GRAPH_PASSWORD`, or as an app's user (`lunalexia` with `LUNALEXIA_GRAPH_PASSWORD`).
+Neo4j Community has no roles, so either sees the whole graph; filter on `user` for one person's Lexia data. See
+[Shared graph](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#shared-graph-neo4j).
 
 ## Docker Swarm: updates without downtime
 

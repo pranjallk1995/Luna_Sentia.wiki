@@ -61,8 +61,8 @@ Sentia first when an app's release notes ask for a newer one. The latest release
 <p align="center"><em>Start everything, check one app, stop and start it alone, list every app, then
 develop with <code>--watch</code>. Select it for the sharper video.</em></p>
 
-`luna.sh` starts Sentia first and waits until PostgreSQL and Ollama are healthy
-and Adminer is up, runs `postgres-init` so every app's database exists, starts
+`luna.sh` starts Sentia first and waits until PostgreSQL, the graph and Ollama are healthy
+and Adminer is up, runs `postgres-init` and `graph-init` so every app's database and graph user exist, starts
 the sign-on service and the model monitor and waits for them, then starts each app in turn, waiting until its services are running or
 healthy. It
 works from this repository (`./luna.sh`) or copied into the folder that holds
@@ -145,6 +145,7 @@ not the sum.
 | Sentia | `luna-sentia-imagegen` | 9.3 GB | diffusers with PyTorch for CUDA: the image model's runtime |
 | Sentia | `ollama/ollama` | 8.5 GB | Every language model (chat, vision, embeddings); also runs `ollama-pull` |
 | Sentia | `adminer` | 0.2 GB | The database page |
+| Sentia | `neo4j` (5.26 Community) | 0.6 GB | The shared graph and Neo4j Browser; also runs `graph-init` |
 | Visia, Lexia, Vibia | `luna-<app>-mcp` | 12–13 GB each | MCP server and jobs, with PyTorch for CUDA (SigLIP, Docling, CLAP) |
 | Vita, Lumia, Fiora | `luna-<app>-mcp` | 0.3–0.5 GB each | MCP server and jobs |
 | Every app but Socia | `luna-<app>-ui` | 0.25–0.3 GB each | The app's page |
@@ -183,8 +184,9 @@ in a folder named `Luna_<App>` beside it and beside `Luna_Sentia`; a folder such
 No `.env` is needed (see [Shared PostgreSQL](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#shared-postgresql) for the passwords' defaults). Start Sentia and wait for it:
 
 ```sh
-docker compose up -d --wait postgres ollama adminer
+docker compose up -d --wait postgres graph ollama adminer
 docker compose run --rm postgres-init
+docker compose run --rm graph-init
 docker compose up -d --build --wait auth
 ```
 
@@ -193,15 +195,17 @@ docker compose up -d --build --wait auth
 Start an app only once Sentia reports healthy:
 
 ```sh
-docker compose ps        # postgres, ollama, auth, monitor: "Up ... (healthy)"; adminer: "Up"
+docker compose ps        # postgres, graph, ollama, auth, monitor: "Up ... (healthy)"; adminer: "Up"
 ```
 
 - `postgres (healthy)`: the server accepts connections (`pg_isready`).
+- `graph (healthy)`: Neo4j answers on its HTTP port (7474).
 - `ollama (healthy)`: the model server answers (`ollama list`).
 - `auth (healthy)`: the sign-on service answers <http://127.0.0.1:19001/health>.
 - `monitor (healthy)`: the model monitor answers <http://127.0.0.1:19002/health>. The
   apps reach Ollama through it, so while it is down their model calls fail.
-- `postgres-init` printed `Ready: luna<app>` for every app with a password set.
+- `postgres-init` printed `Ready: luna<app>` for every app with a password set, and `graph-init` did for every
+  app with a graph (`lunalexia`).
 
 If `postgres` is not healthy, check `docker compose logs postgres`; an app
 started now will restart until the database answers. Models can still be
@@ -242,6 +246,8 @@ the addresses stay the same.
 | 19001 | Sentia: auth (sign-on) | `auth.example.com` |
 | 19002 | Sentia: model monitor page | `monitor.example.com` |
 | 19003 | Sentia: SonarQube (every app's code quality) | `sonarqube.example.com` (sign-in required) |
+| 19474 | Sentia: Neo4j Browser (the shared graph) | (localhost only) |
+| 19687 | Sentia: Neo4j Bolt, which Neo4j Browser connects to from your browser | (localhost only) |
 | 18000 | Fiora MCP | `fiora-mcp.example.com` |
 | 18001 | Lexia MCP | `lexia-mcp.example.com` |
 | 18002 | Lumia MCP | `lumia-mcp.example.com` |
