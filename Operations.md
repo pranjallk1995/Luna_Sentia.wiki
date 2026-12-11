@@ -5,9 +5,13 @@ service. Every app keeps working, but model calls are slower.
 
 ## Database UI
 
-Adminer is available at <http://127.0.0.1:19000> and is bound to localhost. It
+Adminer is available at <http://127.0.0.1:19000>, bound to localhost through Sentia's proxy. It
 reaches `luna-sentia-db` over `luna_sentia_network`; no database port is
-published to the host. Sign in with System `PostgreSQL`, Server
+published to the host. On a public hostname (a tunnel to `127.0.0.1:19000`, e.g. `adminer.example.com`) it is
+for the owner only: the proxy asks the sign-on service (`/gate/owner`) about every request, sends anyone signed
+out to Google sign-in, and refuses everyone else; the database passwords are still asked for after that. On
+`localhost` and `127.0.0.1` it opens directly. Keep the tunnel route's HTTP Host header unchanged: a route that
+rewrites it to `localhost` would skip the sign-in check. Sign in with System `PostgreSQL`, Server
 `luna-sentia-db`, and the app's credentials:
 
 | App | Username and database | Password (default) |

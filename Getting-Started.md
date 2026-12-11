@@ -242,7 +242,7 @@ the addresses stay the same.
 
 | Host port | Service | Typical tunnel hostname |
 | --- | --- | --- |
-| 19000 | Sentia: Adminer | (localhost only) |
+| 19000 | Sentia: Adminer; through a tunnel, for the owner only (Sentia's sign-in checks every request) | `adminer.example.com` |
 | 19001 | Sentia: auth (sign-on) | `auth.example.com` |
 | 19002 | Sentia: model monitor page | `monitor.example.com` |
 | 19003 | Sentia: SonarQube (every app's code quality) | `sonarqube.example.com` (sign-in required) |

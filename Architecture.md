@@ -35,7 +35,7 @@ play music, dim the lights or find a photo from the chat.
 | Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19002, and the owner's MCP server (GPU and model calls) on 18003 |
 | Model pull | Ollama CLI (one-shot) | Pulls every model in `SENTIA_MODELS` at startup, then exits |
 | Image model | diffusers + Qwen-Image 2.1 Turbo (`luna-sentia-imagegen`) | Makes pictures for the apps (Socia, and Vita, Vibia, Visia and Eurekia when asked to draw), one at a time; takes the GPU from Ollama for each and gives it back; no host port |
-| Database UI | Adminer | Browses every app's database, on localhost port 19000 |
+| Database UI | Adminer | Browses every app's database, on port 19000 through the proxy: directly on localhost, for the signed-in owner only on a public hostname |
 | Graph UI | Neo4j Browser (part of `luna-sentia-graph`) | Explores and queries the graph, on localhost port 19474 |
 | Code quality | SonarQube (`luna-sentia-sonarqube`) and `sonar-scanner` | Every app's bugs, vulnerabilities, smells, duplication and test coverage side by side, on localhost port 19003; scanned nightly and with `./luna.sh sonar`; data in the `lunasonar` database |
 | Proxy | Caddy (`luna-sentia-proxy`) | Holds the localhost ports of the apps on Docker Swarm: each page goes to its master copy, and to its backup only while the master is down or being replaced |
