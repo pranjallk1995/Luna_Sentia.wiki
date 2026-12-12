@@ -45,7 +45,7 @@ play music, dim the lights or find a photo from the chat.
 ```text
 Luna Visia / Vita / Lumia / Fiora / Lexia / Vibia / Eurekia
         -> luna_sentia_network
-        -> luna-sentia-db:5432 (PostgreSQL: lunavisia, lunavita, lunalumia, lunafiora, lunalexia, lunavibia, lunaeurekia)
+        -> luna-sentia-db:5432 (PostgreSQL: lunavisia, lunavita, lunalumia, lunafiora, lunavibia, lunaeurekia)
         -> luna-sentia-graph:7687 (Neo4j, Bolt: Lexia as the user lunalexia)
         -> luna-sentia-ollama:11434 (model monitor) -> luna-sentia-ollama-engine:11434 (Ollama)
         -> luna-sentia-auth:8000 (who is signed in)
@@ -324,7 +324,7 @@ restart the monitor, and add `<SENTIA_MCP_PUBLIC_URL>/mcp` as a custom connector
 
 One PostgreSQL 17 server, `luna-sentia-db`, holds every app's data. Each app
 gets its own login role and database of the same name (`lunavisia`, `lunavita`,
-`lunalumia`, `lunafiora`, `lunalexia`, `lunavibia`, `lunaeurekia`) and owns only that database, so apps
+`lunalumia`, `lunafiora`, `lunavibia`, `lunaeurekia`) and owns only that database, so apps
 cannot read each other's data. Each app creates and upgrades its own tables
 when it starts.
 
@@ -341,7 +341,7 @@ or changes data, so it is safe to run on every start. Set in `.env`:
 | Variable | Purpose |
 | --- | --- |
 | `SENTIA_POSTGRES_PASSWORD` | The `sentia` superuser; used only by `postgres-init` and for maintenance |
-| `LUNAVISIA_DB_PASSWORD`, `LUNAVITA_DB_PASSWORD`, `LUNALUMIA_DB_PASSWORD`, `LUNAFIORA_DB_PASSWORD`, `LUNALEXIA_DB_PASSWORD`, `LUNAVIBIA_DB_PASSWORD`, `LUNAEUREKIA_DB_PASSWORD` | Each app's role password; **must equal `POSTGRES_PASSWORD` in that app's `.env`** |
+| `LUNAVISIA_DB_PASSWORD`, `LUNAVITA_DB_PASSWORD`, `LUNALUMIA_DB_PASSWORD`, `LUNAFIORA_DB_PASSWORD`, `LUNAVIBIA_DB_PASSWORD`, `LUNAEUREKIA_DB_PASSWORD` | Each app's role password; **must equal `POSTGRES_PASSWORD` in that app's `.env`** |
 
 An app whose password is unset is skipped. After changing a password in both
 places, run `docker compose run --rm postgres-init` and restart that app.

@@ -20,14 +20,14 @@ rewrites it to `localhost` would skip the sign-in check. Sign in with System `Po
 | Luna Vita | `lunavita` | `POSTGRES_PASSWORD` (`lunavita-dev`) |
 | Luna Lumia | `lunalumia` | `POSTGRES_PASSWORD` (`lunalumia-dev`) |
 | Luna Fiora | `lunafiora` | `POSTGRES_PASSWORD` (`lunafiora-dev`) |
-| Luna Lexia | `lunalexia` | `POSTGRES_PASSWORD` (`lunalexia-dev`) |
 | Luna Vibia | `lunavibia` | `POSTGRES_PASSWORD` (`lunavibia-dev`) |
 | Luna Eurekia | `lunaeurekia` | `POSTGRES_PASSWORD` (`lunaeurekia-dev`) |
 
 The model monitor's database is `lunamonitor`, with `LUNAMONITOR_DB_PASSWORD`, and SonarQube's `lunasonar`, with
 `LUNASONAR_DB_PASSWORD`.
-Username `sentia` with `SENTIA_POSTGRES_PASSWORD` sees every database. Since Lexia 3.0 keeps its data in the
-graph, `lunalexia` holds only what Lexia 2.x stored there.
+Username `sentia` with `SENTIA_POSTGRES_PASSWORD` sees every database. Lexia 3.0 keeps its data in the graph, and
+since Sentia 2.4.3 `postgres-init` no longer creates a `lunalexia` database. One left from Lexia 2.x holds what Lexia
+stored there then; open it as `sentia`, and drop it once you no longer need it as a backup.
 
 ## Graph UI
 
