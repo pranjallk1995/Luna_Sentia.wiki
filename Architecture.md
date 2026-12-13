@@ -17,10 +17,10 @@ for Lumia, and cover art for Vibia. The rose line is lab reports: Vita reads the
 with their results and PDFs, for its Health reports page. Grey dashed lines are planned: links into Fiora (tax
 details from Lexia, transaction image and icon URLs from Visia). Luna Unia is the one home
 for the other apps, on port 42069: it checks which Luna stacks are running and opens each
-one with the shared sign-in. Luna Eurekia keeps
+one with the shared sign-in. Luna Scientia keeps
 chapters of AI conversations: a LangGraph workflow asks the assistant for each part over MCP, and
 Sentia's embedding model makes them searchable by meaning. The purple line is the mood and beats of the track Vibia
-plays, which Lumia's lights follow. The green line is Socia using the other apps' MCP tools (Eurekia's not yet)
+plays, which Lumia's lights follow. The green line is Socia using the other apps' MCP tools (Scientia's not yet)
 and Sentia's, as the owner: it signs in to them with OAuth like any MCP client, so Luna can
 play music, dim the lights or find a photo from the chat.
 
@@ -34,7 +34,7 @@ play music, dim the lights or find a photo from the chat.
 | Model server | Ollama (`luna-sentia-ollama-engine`) | Serves local models to every Luna app; never published on a host port |
 | Model monitor | Starlette (`luna-sentia-ollama`, `luna-sentia-monitor`) | Passes every app's Ollama call through, timing it, samples the GPU, and stores both; the owner's page is on host port 19002, and the owner's MCP server (GPU and model calls) on 18003 |
 | Model pull | Ollama CLI (one-shot) | Pulls every model in `SENTIA_MODELS` at startup, then exits |
-| Image model | diffusers + Qwen-Image 2.1 Turbo (`luna-sentia-imagegen`) | Makes pictures for the apps (Socia, and Vita, Vibia, Visia and Eurekia when asked to draw), one at a time; takes the GPU from Ollama for each and gives it back; no host port |
+| Image model | diffusers + Qwen-Image 2.1 Turbo (`luna-sentia-imagegen`) | Makes pictures for the apps (Socia, and Vita, Vibia, Visia and Scientia when asked to draw), one at a time; takes the GPU from Ollama for each and gives it back; no host port |
 | Database UI | Adminer | Browses every app's database, on port 19000 through the proxy: directly on localhost, for the signed-in owner only on a public hostname |
 | Graph UI | Neo4j Browser (part of `luna-sentia-graph`) | Explores and queries the graph, on localhost port 19474 |
 | Code quality | SonarQube (`luna-sentia-sonarqube`) and `sonar-scanner` | Every app's bugs, vulnerabilities, smells, duplication and test coverage side by side, on localhost port 19003; scanned nightly and with `./luna.sh sonar`; data in the `lunasonar` database |
@@ -43,9 +43,9 @@ play music, dim the lights or find a photo from the chat.
 | Network | `luna_sentia_network` | Shared private network every Luna app joins as an external network: an attachable overlay, so Compose containers and Swarm services find each other by name |
 
 ```text
-Luna Visia / Vita / Lumia / Fiora / Lexia / Vibia / Eurekia
+Luna Visia / Vita / Lumia / Fiora / Lexia / Vibia / Scientia
         -> luna_sentia_network
-        -> luna-sentia-db:5432 (PostgreSQL: lunavisia, lunavita, lunalumia, lunafiora, lunavibia, lunaeurekia)
+        -> luna-sentia-db:5432 (PostgreSQL: lunavisia, lunavita, lunalumia, lunafiora, lunavibia, lunascientia)
         -> luna-sentia-graph:7687 (Neo4j, Bolt: Lexia as the user lunalexia)
         -> luna-sentia-ollama:11434 (model monitor) -> luna-sentia-ollama-engine:11434 (Ollama)
         -> luna-sentia-auth:8000 (who is signed in)
@@ -61,8 +61,8 @@ collide.
 | --- | --- | --- | --- |
 | `huihui_ai/qwen3-vl-abliterated:8b-instruct` (Qwen3-VL 8B, uncensored) | Ollama, at 16k context for every app; in Socia's chat model's place while Luna looks at a photo | Lexia (`DOCUMENT_MODEL`), Visia (`VISION_MODEL`), Vibia (`CAPTION_MODEL`), Fiora (`OLLAMA_MODEL`), Socia's photo replies (`LUNASOCIA_VISION_MODEL`) | `model_checks/check_model.py`, then Lexia's, Visia's and Vibia's `model_evaluations/` and Socia's cat game |
 | `huihui_ai/qwen3-abliterated:8b` (Qwen3 8B, uncensored) | Ollama, resident at `SENTIA_RESIDENT_CONTEXT` | Socia's chat (`LUNASOCIA_CHAT_MODEL`) | `model_checks/check_model.py --context 8192`, then Socia's `model_evaluations/` |
-| `qwen3-embedding:0.6b` (Qwen3-Embedding 0.6B) | Ollama, resident beside Socia's chat model (1 GB, at 4k) | Lexia's semantic search and Eurekia's search (`EMBEDDING_MODEL` in each); what Socia remembers by herself, and the lines of her memory a message is about (`LUNASOCIA_EMBED_MODEL`) | Re-embed with Lexia's `reindex_semantic_search`; train Socia's neurons again (her notebook 03, Part B) |
-| Qwen-Image 2.1 Turbo (4-bit text encoder, int8 diffusion model) | Sentia's imagegen (diffusers), GPU, one picture at a time | Socia's pictures of Luna; pictures drawn on request in Vita (food), Vibia (covers), Visia (new images) and Eurekia (entries) | A few pictures by hand |
+| `qwen3-embedding:0.6b` (Qwen3-Embedding 0.6B) | Ollama, resident beside Socia's chat model (1 GB, at 4k) | Lexia's semantic search and Scientia's search (`EMBEDDING_MODEL` in each); what Socia remembers by herself, and the lines of her memory a message is about (`LUNASOCIA_EMBED_MODEL`) | Re-embed with Lexia's `reindex_semantic_search`; train Socia's neurons again (her notebook 03, Part B) |
+| Qwen-Image 2.1 Turbo (4-bit text encoder, int8 diffusion model) | Sentia's imagegen (diffusers), GPU, one picture at a time | Socia's pictures of Luna; pictures drawn on request in Vita (food), Vibia (covers), Visia (new images) and Scientia (entries) | A few pictures by hand |
 | SigLIP 2 (`google/siglip2-base-patch16-224`) | Visia itself, GPU only | Visia's meaning search | Pinned in Visia's image; `backfill_metadata` re-embeds |
 | CLAP (`laion/clap-htsat-unfused`) | Vibia itself, GPU or CPU | Vibia's listening and search | Pinned in Vibia's image; every track is heard again |
 | Docling (layout, tables, OCR) | Lexia itself, GPU or CPU | Lexia's page reading | Pinned in Lexia's image |
@@ -80,7 +80,7 @@ SENTIA_MODELS=qwen3-embedding:0.6b huihui_ai/qwen3-abliterated:8b huihui_ai/qwen
 
 Restart with `docker compose up -d` to pull the new models. Each app then
 selects which served model it uses in its own `.env` (`VISION_MODEL` in Visia,
-`OLLAMA_MODEL` in Fiora, `DOCUMENT_MODEL` and `EMBEDDING_MODEL` in Lexia, `CAPTION_MODEL` in Vibia, `EMBEDDING_MODEL` in Eurekia).
+`OLLAMA_MODEL` in Fiora, `DOCUMENT_MODEL` and `EMBEDDING_MODEL` in Lexia, `CAPTION_MODEL` in Vibia, `EMBEDDING_MODEL` in Scientia).
 The default list includes `qwen3-embedding:0.6b` (about 640 MB), the embedding
 model behind Lexia's semantic search and what Socia remembers by herself. A model an app asks for that is not listed here fails
 when that app first calls it. Two embedding models are not served here, and each is baked into
@@ -183,7 +183,7 @@ few by hand after a change.
 
 ## Image model
 
-`imagegen` makes pictures for the apps: Luna Socia's pictures of Luna, and what Vita, Vibia, Visia and Eurekia
+`imagegen` makes pictures for the apps: Luna Socia's pictures of Luna, and what Vita, Vibia, Visia and Scientia
 are asked to draw. Qwen-Image 2.1 Turbo with
 [diffusers](https://github.com/huggingface/diffusers), 8 steps, one picture at a time. It has
 no host port; the apps call it on the private network:
@@ -324,7 +324,7 @@ restart the monitor, and add `<SENTIA_MCP_PUBLIC_URL>/mcp` as a custom connector
 
 One PostgreSQL 17 server, `luna-sentia-db`, holds every app's data. Each app
 gets its own login role and database of the same name (`lunavisia`, `lunavita`,
-`lunalumia`, `lunafiora`, `lunavibia`, `lunaeurekia`) and owns only that database, so apps
+`lunalumia`, `lunafiora`, `lunavibia`, `lunascientia`) and owns only that database, so apps
 cannot read each other's data. Each app creates and upgrades its own tables
 when it starts.
 
@@ -341,7 +341,7 @@ or changes data, so it is safe to run on every start. Set in `.env`:
 | Variable | Purpose |
 | --- | --- |
 | `SENTIA_POSTGRES_PASSWORD` | The `sentia` superuser; used only by `postgres-init` and for maintenance |
-| `LUNAVISIA_DB_PASSWORD`, `LUNAVITA_DB_PASSWORD`, `LUNALUMIA_DB_PASSWORD`, `LUNAFIORA_DB_PASSWORD`, `LUNAVIBIA_DB_PASSWORD`, `LUNAEUREKIA_DB_PASSWORD` | Each app's role password; **must equal `POSTGRES_PASSWORD` in that app's `.env`** |
+| `LUNAVISIA_DB_PASSWORD`, `LUNAVITA_DB_PASSWORD`, `LUNALUMIA_DB_PASSWORD`, `LUNAFIORA_DB_PASSWORD`, `LUNAVIBIA_DB_PASSWORD`, `LUNASCIENTIA_DB_PASSWORD` | Each app's role password; **must equal `POSTGRES_PASSWORD` in that app's `.env`** |
 
 An app whose password is unset is skipped. After changing a password in both
 places, run `docker compose run --rm postgres-init` and restart that app.

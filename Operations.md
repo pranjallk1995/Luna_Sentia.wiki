@@ -21,7 +21,7 @@ rewrites it to `localhost` would skip the sign-in check. Sign in with System `Po
 | Luna Lumia | `lunalumia` | `POSTGRES_PASSWORD` (`lunalumia-dev`) |
 | Luna Fiora | `lunafiora` | `POSTGRES_PASSWORD` (`lunafiora-dev`) |
 | Luna Vibia | `lunavibia` | `POSTGRES_PASSWORD` (`lunavibia-dev`) |
-| Luna Eurekia | `lunaeurekia` | `POSTGRES_PASSWORD` (`lunaeurekia-dev`) |
+| Luna Scientia | `lunascientia` | `POSTGRES_PASSWORD` (`lunascientia-dev`) |
 
 The model monitor's database is `lunamonitor`, with `LUNAMONITOR_DB_PASSWORD`, and SonarQube's `lunasonar`, with
 `LUNASONAR_DB_PASSWORD`.
@@ -74,7 +74,7 @@ hotspots, smells, duplication and test coverage, each against its quality gate. 
 
 - `sonar-scanner` scans every `Luna_<App>` folder (read-only) each night at `SONAR_SCAN_AT`, in the machine's
   time (UTC under WSL). Git stays on, so files git ignores (notebooks, results, `.env`) are never read.
-  Folders with a dot in their name, such as a wiki clone (`Luna_Eurekia.wiki`), are skipped: clone wikis
+  Folders with a dot in their name, such as a wiki clone (`Luna_Scientia.wiki`), are skipped: clone wikis
   somewhere else, not beside the apps.
 - `./luna.sh sonar [APP...]` scans now, after running each service's tests under coverage.py in its own image
   (`sonar/coverage.sh`); the nightly scan reuses those coverage reports. Coverage is Python only.
