@@ -151,10 +151,37 @@ not the sum.
 | Every app but Socia | `luna-<app>-ui` | 0.25–0.3 GB each | The app's page |
 | Socia | `luna-socia-ui` | 3.7 GB | Socia's page, with the runtime of her voice (Whisper, Kokoro) and face models, and CUDA 12 for them |
 
-The models themselves are not in any image: Ollama's models (about 16 GB) and the image
+The models themselves are not in any image: Ollama's models (about 12 GB) and the image
 model (31 GB downloaded, 13.4 GB kept once quantized) download into volumes the first time Sentia starts, and Socia's voice and face models
 the first time they are used. `--build` also downloads the base images `python:3.12-slim`
 and `node:22-slim`.
+
+### How much a fresh start downloads
+
+Starting from nothing (the code cloned, Docker empty) and running `./luna.sh start` with every app
+downloads about 70 GB. Measured on 13 December 2026 with Sentia 2.5.0 and the releases in the table
+above; image sizes are compressed, as the registry sends them, with shared layers counted once.
+
+| What | Download | When |
+| --- | --- | --- |
+| The code (10 repositories) | 0.2 GB | `git clone` |
+| Docker images (26) | 24.7 GB | the first `start` |
+| Ollama's models | 11.7 GB | the first `start` (`ollama-pull`): the vision model 6.1, Socia's chat model 5.0, the embedding model 0.6 |
+| The image model (Qwen-Image) | 31 GB | imagegen's first start; 13.4 GB kept once quantized |
+| Socia's voice and face models | 2 GB | the first time they are used: Whisper 1.5, Kokoro 0.34, InsightFace 0.18 |
+| Visia's and Vibia's starter packs | 0.6 GB | their first start: 215 pictures and 24 tracks |
+| **Everything** | **about 70 GB** | |
+
+Of the images, five make up 19 GB: the MCP images of Visia (4.6), Vibia (4.6) and Lexia (4.3), which
+carry their models' PyTorch and CUDA, imagegen (3.2) and Socia's (2.3). Ollama's is 3.5 GB, and each
+app's page under 0.1 GB. To download less:
+
+- Without pictures (imagegen never started): about 39 GB.
+- SonarQube and its scanner only check the code: 1.5 GB fewer.
+- Start only some apps (`./luna.sh start vita lumia`): each of Visia, Vibia and Lexia left out saves
+  about 4.5 GB.
+
+Images unpack to about twice their download, so keep 120 GB or more free for everything.
 
 Each image is built and its tests run in GitHub Actions before anything is published, by
 the steps in `.github/workflows/service-images.yml`, which every repository's `images.yml`
