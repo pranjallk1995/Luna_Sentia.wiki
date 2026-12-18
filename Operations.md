@@ -39,10 +39,12 @@ Neo4j Community has no roles, so either sees the whole graph; filter on `user` f
 **From other devices:** route a hostname under `SENTIA_AUTH_COOKIE_DOMAIN` (e.g. `neo4j.example.com`) to
 `127.0.0.1:19004` in your tunnel. That port is for the owner only: Sentia's proxy asks the sign-on service
 (`/gate/owner`) about every request, sends anyone signed out to Google sign-in and back, and refuses everyone but
-the owner. The Neo4j password is still asked for after that. The same address carries the Browser's Bolt
-connection over a WebSocket, so connect to `bolt+s://neo4j.example.com:443`, or open
-`https://neo4j.example.com/browser/?connectURL=bolt%2Bs%3A%2F%2Fneo4j.example.com%3A443`, which fills it in
-(set that as `LUNASENTIA_GRAPH_URL` in Luna Unia for its Graph link). See
+the owner. No Neo4j password is asked for after that: `https://neo4j.example.com/browser/` opens Browser connecting
+over HTTPS (Neo4j's Query API) as `neo4j`, and the proxy signs each of its requests in with `SENTIA_GRAPH_PASSWORD`.
+The first time in a browser, click **Connect** with the password left empty; Browser reconnects by itself after
+that. Set `https://neo4j.example.com/browser/` as `LUNASENTIA_GRAPH_URL` in Luna Unia for its Graph link. The same
+address still carries a Bolt connection over a WebSocket (`bolt+s://neo4j.example.com:443`), which asks for its own
+password. See
 [Shared graph](https://github.com/pranjallk1995/Luna_Sentia/wiki/Architecture#shared-graph-neo4j).
 
 ## Docker Swarm: updates without downtime
@@ -70,7 +72,9 @@ has a `docker-stack.yaml` as the stack `luna_<app>` instead of starting it with 
 
 SonarQube on <http://127.0.0.1:19003> shows every app's code side by side: bugs, vulnerabilities, security
 hotspots, smells, duplication and test coverage, each against its quality gate. Sign in as `admin` with
-`LUNASENTIA_SONAR_PASSWORD` from Sentia's `.env`.
+`LUNASENTIA_SONAR_PASSWORD` from Sentia's `.env`. Its port belongs to Sentia's proxy: on a public hostname (a
+tunnel to `127.0.0.1:19003`) Luna's sign-on lets only the owner in and signs them in to SonarQube as `owner`, an
+administrator (SonarQube's `sonar.web.sso`); a request with a token, such as CI's scanner, goes straight through.
 
 - `sonar-scanner` scans every `Luna_<App>` folder (read-only) each night at `SONAR_SCAN_AT`, in the machine's
   time (UTC under WSL). Git stays on, so files git ignores (notebooks, results, `.env`) are never read.
@@ -81,7 +85,7 @@ hotspots, smells, duplication and test coverage, each against its quality gate. 
 - Each scan sets SonarQube's admin password to `LUNASENTIA_SONAR_PASSWORD` if it is still `admin/admin` or the
   localhost default, and uses a token it revokes when done.
 - Its data is in the `lunasonar` database (`LUNASONAR_DB_PASSWORD`). Behind a tunnel, set its public address in
-  Luna Unia's `LUNASENTIA_SONAR_URL`, so Sentia's card links to it; SonarQube asks everyone to sign in.
+  Luna Unia's `LUNASENTIA_SONAR_URL`, so Sentia's card links to it.
 - **In CI:** every push to `main` in any Luna repository runs its `.github/workflows/sonar-scan.yml`, which
   calls Sentia's shared [`sonar.yml`](https://github.com/pranjallk1995/Luna_Sentia/blob/main/.github/workflows/sonar.yml).
   It checks the app out beside Sentia, waits until the images `docker-compose.yaml` names are published, runs

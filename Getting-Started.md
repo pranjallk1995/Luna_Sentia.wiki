@@ -272,7 +272,7 @@ the addresses stay the same.
 | 19000 | Sentia: Adminer; through a tunnel, for the owner only (Sentia's sign-in checks every request) | `adminer.example.com` |
 | 19001 | Sentia: auth (sign-on) | `auth.example.com` |
 | 19002 | Sentia: model monitor page | `monitor.example.com` |
-| 19003 | Sentia: SonarQube (every app's code quality) | `sonarqube.example.com` (sign-in required) |
+| 19003 | Sentia: SonarQube (every app's code quality) | `sonarqube.example.com` (the owner, through Luna's sign-in) |
 | 19004 | Sentia: Neo4j Browser and its Bolt connection, for the owner only (Sentia's sign-in checks every request) | `neo4j.example.com` |
 | 19474 | Sentia: Neo4j Browser (the shared graph) | (localhost only) |
 | 19687 | Sentia: Neo4j Bolt, which Neo4j Browser connects to from your browser | (localhost only) |
